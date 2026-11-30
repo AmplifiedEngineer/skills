@@ -8,7 +8,7 @@
  *        [--reviewer-model <name>] [--reviewer-effort <level>] [--parallel <n>]
  *
  * --reviewer-model and --reviewer-effort ask the main session to start every subagent with them.
- * --parallel runs n reviews at once (default 1, at most 3). Each review starts several subagents,
+ * --parallel runs n reviews at once (default 1 for review, 3 for other suites, at most 3). Each review starts several subagents,
  * so keep it low.
  *
  * Every run calls a model through Claude Code or Codex and costs money.
@@ -387,7 +387,7 @@ async function gradeHandling(testCase, report, provider, out) {
 }
 
 /** Gap between runs. It doubles after a rate limit and shrinks by a quarter after each success. */
-const pace = { gapMs: RUN_GAP_MS };
+const pace = { gapMs: 0 };
 const GAP_MAX_MS = 15 * 60 * 1000;
 const GAP_SHRINK = 0.75;
 const JITTER_FLOOR = 0.5;
@@ -421,7 +421,7 @@ async function withRetry(attempt) {
   for (let tries = 1; ; tries++) {
     try {
       const reply = await attempt();
-      pace.gapMs = Math.max(RUN_GAP_MS, Math.round(pace.gapMs * GAP_SHRINK));
+      if (pace.gapMs > 0) pace.gapMs = Math.max(RUN_GAP_MS, Math.round(pace.gapMs * GAP_SHRINK));
       return reply;
     } catch (error) {
       const message = String(error.message);
@@ -642,7 +642,7 @@ async function main() {
       effort: { type: "string" },
       "reviewer-model": { type: "string" },
       "reviewer-effort": { type: "string" },
-      parallel: { type: "string", default: String(DEFAULT_PARALLEL) },
+      parallel: { type: "string" },
       configs: { type: "string", default: `${CONFIG_WITH_SKILL},${CONFIG_BASELINE}` },
       out: { type: "string", default: DEFAULT_OUT },
       help: { type: "boolean", default: false },
@@ -654,10 +654,13 @@ async function main() {
   }
   const skill = positionals[0];
   if (!skill) throw new Error("usage: run.mjs <skill> [--provider claude|codex] [--case id] [--runs n] [--model name]");
+  pace.gapMs = skill === "review" ? RUN_GAP_MS : 0;
   if (!PROVIDERS.has(values.provider)) throw new Error(`unknown provider: ${values.provider}`);
   const runs = Number(values.runs);
   if (!Number.isInteger(runs) || runs < 1) throw new Error(`runs must be a positive integer: ${values.runs}`);
-  const parallel = Number(values.parallel);
+  const parallel = values.parallel === undefined
+    ? (skill === "review" ? DEFAULT_PARALLEL : MAX_PARALLEL)
+    : Number(values.parallel);
   if (!Number.isInteger(parallel) || parallel < 1 || parallel > MAX_PARALLEL) {
     throw new Error(`parallel must be an integer from 1 to ${MAX_PARALLEL}: ${values.parallel}`);
   }
