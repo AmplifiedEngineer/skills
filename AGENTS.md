@@ -26,7 +26,7 @@ Do not put development files inside `plugins/ae/`. The smoke test fails if an in
 - `plugins/ae/skills/review`: user-facing. Reviews a pull request, a branch or a diff and reports checked findings.
 - `plugins/ae/skills/commit`: user-facing. Commits finished work with a conventional message and pushes the branch, with plain git.
 - `plugins/ae/skills/pull-request`: user-facing. Opens a draft pull request, with plain git and gh. Both load the writing-style and engineering-standards skills.
-- `plugins/ae/skills/debug`: user-facing. Finds the root cause of a bug before any fix, then points to the fix or plan skill.
+- `plugins/ae/skills/debug`: user-facing. Finds the root cause of a bug before any fix, then makes the small fix or points to the plan skill for a bigger change.
 - `plugins/ae/skills/writing-style`: loaded by other skills and by the agent, not called by users. The plain, simple-English rules for any prose a person will read. The plan, implement, research, review and debug skills load it.
 - `plugins/ae/skills/engineering-standards`: loaded by other skills and by the agent, not called by users. Guard rails for code design, commits, PRs, testing and deployment. The implement and review skills follow it.
 
