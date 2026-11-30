@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - "plugins/ae/skills/**"
+      - ".github/evals/run.mjs"
+      - ".github/workflows/evals.yml"
   workflow_dispatch:
     inputs:
       provider:
