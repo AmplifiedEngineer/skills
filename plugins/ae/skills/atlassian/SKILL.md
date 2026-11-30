@@ -39,7 +39,7 @@ command -v twg && twg doctor
 
 - acli needs 1.3.39-stable or newer. Upgrade with `brew upgrade atlassian/acli/acli`. If the version is older or unreadable, treat acli as missing.
 - acli: Jira and Confluence authenticate separately. Jira working says nothing about Confluence. Check each product you need and treat them independently. One product reachable and the other not is a normal state. Fix with `acli <product> auth login`.
-- twg: OAuth 2.1 through `twg setup`. `twg doctor` checks auth. Bitbucket needs its own token.
+- twg: OAuth 2.1 through `twg setup`. `twg doctor` checks auth. Bitbucket is out of scope for this skill, so do not set it up or use it.
 - MCP: OAuth is handled by the host.
 - A failed check means that route is out. Record the reason and move to the next route. Do not retry in a loop.
 

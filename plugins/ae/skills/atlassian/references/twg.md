@@ -7,7 +7,7 @@ Sources: [overview](https://developer.atlassian.com/cloud/twg-cli/), [install an
 ## Install and auth
 
 - Install (macOS, Linux): `curl -fsSL --retry 2 https://teamwork-graph.atlassian.com/cli/install | bash`. It signs in through the browser with OAuth and runs `twg doctor`. Repair later with `twg setup`. Ask the user before you install anything.
-- Auth is OAuth 2.1 only. Bitbucket is the exception and needs a separate token (`twg setup bitbucket`).
+- Auth is OAuth 2.1 only. Bitbucket is out of scope for this skill, so do not set it up or use it, and do not ask for a token.
 - Check: `twg doctor` verifies auth, connectivity and build info. `twg whoami` shows the signed-in user.
 - Permissions match the signed-in user's own Atlassian permissions.
 - Syntax help: `twg --help`, `twg help describe <command>`.
