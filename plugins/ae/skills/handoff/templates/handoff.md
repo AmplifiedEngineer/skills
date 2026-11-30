@@ -4,9 +4,9 @@
 - Worktree: <absolute path>
 - Branch: <branch or (detached)>
 - HEAD: <short sha> <subject>
-- Working tree: <clean, or N changed files, up to 10 listed, then a count of the rest>
-- Pull request: <#number title, state, url, or no open PR>
-- Last checks: <command and outcome for lint, typecheck, test, build>
+- Working tree: <clean, or N changed files, up to 5 listed, then a count of the rest>
+- Pull request: <#number title, state, url, no open PR, or none (gh unavailable)>
+- Last checks: <command and outcome for lint, typecheck, test, build, or none run this session>
 
 ## Decisions made
 - <chosen path>. Why: <reason>.
