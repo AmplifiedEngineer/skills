@@ -1,6 +1,6 @@
 # Agent instructions
 
-This repository is a plugin that ships these Agent Skills for Claude Code and Codex.
+This repository is a plugin that ships the Agent Skills listed under Layout for Claude Code and Codex.
 
 ## Layout
 

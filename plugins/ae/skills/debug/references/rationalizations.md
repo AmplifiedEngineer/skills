@@ -7,7 +7,7 @@ Read this when tempted to skip a phase of the debug process.
 | "Issue is simple, no need for process" | Simple issues have root causes too. The process is fast for simple bugs. |
 | "Emergency, no time for process" | Systematic debugging is faster than guess-and-check thrashing. |
 | "Try this first, investigate later" | The first fix sets the pattern. Do it right from the start. |
-| "I will write the test after the fix works" | Untested fixes do not stick. A test first proves it. |
+| "I will write the test after the fix works" | Untested fixes do not stick. Once the cause is known, the failing test comes before the fix and proves it. |
 | "Several fixes at once saves time" | You cannot tell what worked, and it causes new bugs. |
 | "The reference is long, I will adapt the gist" | Partial understanding guarantees bugs. Read it fully. |
 | "I see the problem, let me fix it" | Seeing the symptom is not understanding the cause. |
