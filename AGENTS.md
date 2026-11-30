@@ -22,7 +22,7 @@ Do not put development files inside `plugins/ae/`. The smoke test fails if an in
 
 - `plugins/ae/skills/plan`: user-facing. Discovery, design, reviews and handover.
 - `plugins/ae/skills/implement`: user-facing. Scoped code changes and verification.
-- `plugins/ae/skills/research`: user-facing. Finds project information and answers with sources. The plan and implement skills also call it.
+- `plugins/ae/skills/research`: user-facing. Finds project information and answers with sources. The plan, implement and review skills also call it.
 - `plugins/ae/skills/review`: user-facing. Reviews a pull request, a branch or a diff and reports checked findings.
 - `plugins/ae/skills/commit`: user-facing. Commits finished work with a conventional message and pushes the branch, with plain git.
 - `plugins/ae/skills/pull-request`: user-facing. Opens a draft pull request, with plain git and gh. Both load the writing-style and engineering-standards skills.
@@ -66,7 +66,7 @@ A user-facing skill pins `model` and `effort` in its frontmatter, sized to its w
 | review | sonnet | high | Checked findings on a diff. |
 | commit, pull-request | haiku | high | Turns a diff or git facts into short text. |
 
-Change a pin only with evidence. For plan, implement and review, compare configurations with the eval runner's `--model` flag before and after.
+Change a pin only with evidence. For plan, implement and review, compare configurations with the eval runner's `--model` flag before and after. The commit and pull-request skills have no eval suite, so change their pins only after a recorded failure in real use.
 
 ## Releases
 
