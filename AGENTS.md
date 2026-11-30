@@ -57,19 +57,14 @@ The `plan` and `implement` evals work on a small fixture project in `.github/eva
 
 ## Models and effort
 
-A user-facing skill pins `model` and `effort` in its frontmatter, sized to its work. Claude Code applies `model` only when a user runs the skill by name, and applies `effort` until the end of the turn. Codex ignores both. Skills that other skills load (writing-style, engineering-standards, atlassian) pin nothing, because a pin would change the caller's turn.
+A user-facing skill pins `model` and `effort` in its frontmatter, sized to its work. Claude Code applies `model` only when a user runs the skill by name, and applies `effort` until the end of the turn. Codex ignores both. Skills that other skills load (writing-style, engineering-standards, research) pin nothing, because a pin would change the caller's turn.
 
 | Skill | Model | Effort | Why |
 |---|---|---|---|
 | plan | opus | high | Design with many trade-offs and no open decisions left. |
 | implement | sonnet | high | Writes and verifies code. |
 | review | sonnet | high | Checked findings on a diff. |
-| debug | sonnet | high | Causal reasoning from symptom to first bad value. |
-| audit | opus | high | Whole-repo judgment and a sequenced plan. |
-| fix | sonnet | medium | One small, understood change. |
-| pr-comments | sonnet | medium | Checks claims against code and drafts short replies. |
-| research | haiku | xhigh | Retrieval and cited summaries, where a small model at high effort is enough. |
-| commit, pull-request, handoff | haiku | high | Turns a diff or git facts into short text. |
+| commit, pull-request | haiku | high | Turns a diff or git facts into short text. |
 
 Change a pin only with evidence. For plan, implement and review, compare configurations with the eval runner's `--model` flag before and after.
 
