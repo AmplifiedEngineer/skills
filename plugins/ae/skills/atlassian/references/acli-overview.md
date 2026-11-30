@@ -9,7 +9,7 @@ Checked with `acli --help` and the group helps on 1.3.39-stable.
 | `auth` | OAuth to multiple Atlassian accounts: `login`, `logout`, `status`, `switch` | Use |
 | `admin` | Organization admin: `auth`, and `user` with `activate`, `cancel-delete`, `deactivate`, `delete` (all write) | Only when the user asks. It manages users |
 | `guard` | Atlassian Guard CLI. It may answer `Plugin guard not found` | Only when the user asks and the plugin exists |
-| `rovodev` | Rovo Dev, Atlassian's AI coding agent (Beta). Needs its own scoped API token and `acli rovodev auth login` | Skip |
+| `rovodev` | Rovo Dev, Atlassian's AI coding agent (Beta). Separate login, not covered by this skill | Skip |
 | `config` | Configuration. Only `gov-cloud` was seen | Skip |
 | `feedback` | Sends a request or problem report to Atlassian | Skip |
 | `help` | Help about any command | Use freely |
