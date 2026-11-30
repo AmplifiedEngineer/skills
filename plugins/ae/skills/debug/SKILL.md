@@ -49,9 +49,9 @@ You found the root cause when you can explain the failure from the first bad val
 1. Write a failing test that reproduces the bug in the simplest form. Use a one-off script if the project has no test framework. For the test rules, load the engineering-standards skill: `ae:engineering-standards` in Claude Code when installed as a plugin, `engineering-standards` when copied in by hand, or `$engineering-standards` in Codex. If it is missing, say so and follow the project's own test conventions.
 2. Report the cause: the failing test, the first bad value, the `file:line` where it starts, and the evidence.
 3. Choose the next step by size:
-   - Small and well understood (one place, clear change, test exists): the agent makes the fix directly, as step 4 allows.
-   - Large (several modules, a design change, a migration, or unclear scope): point to the plan skill.
-4. If the user asked you to fix it in this same request and the fix is small, make one change with no "while I am here" edits. Check that the new test passes and nothing else broke.
+   - Small and well understood (one place, clear change, test exists): make the fix yourself, even when the user only asked for the cause. Step 4 says how.
+   - Large (several modules, a design change, a migration, or unclear scope): point to the plan skill for the change.
+4. For a small fix, make one change with no "while I am here" edits. Check that the new test passes and nothing else broke.
 5. After a fix, consider validation at several layers so the bug cannot return. Read [references/defense-in-depth.md](references/defense-in-depth.md).
 
 ## Stop and return to Phase 1 when
