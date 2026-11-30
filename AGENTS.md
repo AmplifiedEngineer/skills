@@ -27,7 +27,7 @@ Do not put development files inside `plugins/ae/`. The smoke test fails if an in
 - `plugins/ae/skills/commit`: user-facing. Commits finished work with a conventional message and pushes the branch, with plain git.
 - `plugins/ae/skills/pull-request`: user-facing. Opens a draft pull request, with plain git and gh. Both load the writing-style and engineering-standards skills.
 - `plugins/ae/skills/pr-comments`: user-facing. Works through unresolved review comments on a pull request with gh, and posts replies only after approval.
-- `plugins/ae/skills/writing-style`: loaded by other skills and by the agent, not called by users. The plain, simple-English rules for any prose a person will read. The plan, implement, research and review skills load it.
+- `plugins/ae/skills/writing-style`: loaded by other skills and by the agent, not called by users. The plain, simple-English rules for any prose a person will read. The plan, implement, research, review and pr-comments skills load it.
 - `plugins/ae/skills/engineering-standards`: loaded by other skills and by the agent, not called by users. Guard rails for code design, commits, PRs, testing and deployment. The implement and review skills follow it.
 
 The document storage contract is [plugins/ae/skills/plan/references/document-storage.md](plugins/ae/skills/plan/references/document-storage.md).
