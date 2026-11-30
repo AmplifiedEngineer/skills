@@ -18,7 +18,7 @@
 - <gap>. Surfaced by: <decision or task>.
 
 <!-- Template notes, delete before saving.
-Keep the sections in this order. Skip a section with nothing real in it, and "Open questions" is the only one you may skip when work is pending.
+Keep the sections in this order. Only "Open questions" may be skipped, and only when it has nothing real in it. Every other section stays and says None when it is empty.
 At a clean stopping point, "Next steps" is the single line: Clean stop. No pending work.
 Write for a reader who has not seen the conversation. Short SHAs, path:line, exact versions, ISO dates.
 No emojis, dashes, preamble or closing offer. Keep each section under about 10 lines. -->
