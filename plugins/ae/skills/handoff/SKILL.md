@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Saves a session handoff so a fresh session can continue the work, or loads the saved one. Use at the end of a session, before clearing or compacting the context, or when the user says "wrap up", "hand off", "save a handoff" or "write a handoff". Use the load mode at the start of a session, or when the user says "load the handoff", "pick up where we stopped" or "continue from the handoff".
+description: Saves a session handoff so a fresh session can continue the work, or loads the saved one. Use at the end of a session, before clearing or compacting the context, or when the user says "wrap up", "hand off", "save a handoff" or "write a handoff". Use the load mode only on an explicit load request, such as "load the handoff", "pick up where we stopped" or "continue from the handoff". Do not load on your own at session start.
 model: haiku
 effort: high
 ---
@@ -30,8 +30,7 @@ Pick the mode from the argument first: `load` means Load and `save` means Save. 
    - `git rev-parse --show-toplevel` for the worktree path.
    - `git branch --show-current` for the branch. Write `(detached)` when it prints nothing.
    - `git log -1 --format='%h %s'` for HEAD.
-   - `git status --short` for the working tree. Write `clean`, or the number of changed files with up to 20 listed.
-   - `git log --oneline -5` for the recent commits.
+   - `git status --short` for the working tree. Write `clean`, or the number of changed files with up to 10 listed, then a count of the rest.
    - `gh pr view --json number,title,state,url` for the open pull request. Skip it when `gh` is missing, not signed in or finds no pull request, and write "no open PR" only when `gh` ran and found none.
    - The last lint, typecheck, test and build results you know of from this session. Name the command and the outcome. Do not rerun them.
 3. **Write the judgment parts.**
