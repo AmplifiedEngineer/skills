@@ -49,6 +49,7 @@ const DEFAULT_PARALLEL = 1;
 const RETRY_LIMIT = 8;
 const RETRY_BASE_MS = 120_000;
 const RETRY_MAX_MS = 15 * 60 * 1000;
+const RATE_LIMIT = /429|rate.?limit|overloaded|529/i;
 const RUN_GAP_MS = 60_000;
 const RUN_TIMEOUT_MS = 20 * 60 * 1000;
 const GRADE_TIMEOUT_MS = 3 * 60 * 1000;
@@ -208,7 +209,28 @@ function parseStream(stdout) {
     .flatMap((event) => event.message?.content ?? [])
     .filter((block) => block.type === "tool_use" && block.name === "Agent")
     .map((block) => `${block.input?.model ?? "inherit"}/${block.input?.effort ?? "inherit"}`);
-  return { ...final, result: text || final.result, reviewer_models: spawns };
+  return { ...final, result: text || final.result, reviewer_models: spawns, limit: limitOf(final) };
+}
+
+/** The text of a result event that reports a rate-limit error, or "". */
+function limitOf(event) {
+  return event?.is_error && RATE_LIMIT.test(event.result ?? "") ? event.result : "";
+}
+
+/** The rate-limit text in the final result event of a failed run, read from stdout. */
+function resultLimit(stdout) {
+  const results = stdout
+    .split("\n")
+    .filter((line) => line.trim().startsWith("{"))
+    .flatMap((line) => {
+      try {
+        return [JSON.parse(line)];
+      } catch {
+        return [];
+      }
+    })
+    .filter((event) => event.type === "result");
+  return limitOf(results.at(-1));
 }
 
 function claude(args, { cwd, input, timeoutMs, parse = JSON.parse }) {
@@ -225,8 +247,10 @@ function claude(args, { cwd, input, timeoutMs, parse = JSON.parse }) {
       if (code !== 0) {
         const detail = stderr.trim() || stdout.trim().split("\n").at(-1) || "";
         const error = new Error(`claude exited with ${code}: ${detail.slice(-400)}`);
-        // Only stderr may drive a retry. The stdout fallback above is for the message alone.
+        // A retry needs rate-limit text: from stderr, or from the result event the CLI printed on stdout.
+        // The stdout fallback in detail is for the message alone.
         error.stderr = stderr.trim();
+        error.limit = resultLimit(stdout);
         return reject(error);
       }
       try {
@@ -374,7 +398,7 @@ async function gradeHandling(testCase, report, provider, out) {
   args.push("--json-schema", schema);
   for (let attempt = 1; attempt <= GRADE_ATTEMPTS; attempt += 1) {
     const reply = provider === "claude"
-      ? await claude(args, { cwd: REPO_ROOT, input: prompt, timeoutMs: GRADE_TIMEOUT_MS })
+      ? await withRetry(() => claude(args, { cwd: REPO_ROOT, input: prompt, timeoutMs: GRADE_TIMEOUT_MS }))
       : await codex({
           cwd: REPO_ROOT,
           prompt: `${prompt}\n\nReturn only the JSON object required by the supplied schema.`,
@@ -416,28 +440,40 @@ function retryAfterMs(message, now = new Date()) {
   return Math.min(reset - now + SECOND_MS, SESSION_WAIT_MAX_MS);
 }
 
+/** The rate-limit text of a failed call: the result event from stdout, or stderr. */
+function limitOfError(error) {
+  if (error.limit) return error.limit;
+  return RATE_LIMIT.test(error.stderr ?? "") ? error.stderr : "";
+}
+
 /**
  * A burst of reviewers can hit the rate limit. Wait with exponential backoff and jitter, never
- * less than the retry-after the API gave, then slow the pace of later runs.
+ * less than the retry-after the API gave, then slow the pace of later runs. A call is retried only
+ * when it reports a rate limit. A crash or timeout with no rate-limit text is never retried.
  */
 async function withRetry(attempt) {
   for (let tries = 1; ; tries++) {
+    let failure;
+    let limit;
     try {
       const reply = await attempt();
-      if (pace.gapMs > 0) pace.gapMs = Math.max(RUN_GAP_MS, Math.round(pace.gapMs * GAP_SHRINK));
-      return reply;
+      limit = reply.limit ?? limitOf(reply);
+      if (!limit) {
+        if (pace.gapMs > 0) pace.gapMs = Math.max(RUN_GAP_MS, Math.round(pace.gapMs * GAP_SHRINK));
+        return reply;
+      }
+      failure = new Error(`rate limited: ${limit.slice(-400)}`);
     } catch (error) {
-      // Read stderr only. A crash or timeout with no stderr is never retried.
-      const stderr = error.stderr ?? "";
-      const limited = /429|rate.?limit|overloaded|529/i.test(stderr);
-      if (!stderr || !limited || tries >= RETRY_LIMIT) throw error;
-      const backoff = Math.min(RETRY_BASE_MS * 2 ** (tries - 1), RETRY_MAX_MS);
-      const jittered = backoff * (JITTER_FLOOR + Math.random() * (1 - JITTER_FLOOR));
-      const waitMs = Math.max(jittered, retryAfterMs(stderr));
-      pace.gapMs = Math.min(pace.gapMs * 2, GAP_MAX_MS);
-      console.error(`rate limited, retry ${tries} in ${Math.round(waitMs / SECOND_MS)} s`);
-      await sleep(waitMs);
+      failure = error;
+      limit = limitOfError(error);
     }
+    if (!limit || tries >= RETRY_LIMIT) throw failure;
+    const backoff = Math.min(RETRY_BASE_MS * 2 ** (tries - 1), RETRY_MAX_MS);
+    const jittered = backoff * (JITTER_FLOOR + Math.random() * (1 - JITTER_FLOOR));
+    const waitMs = Math.max(jittered, retryAfterMs(limit));
+    pace.gapMs = Math.min(pace.gapMs * 2, GAP_MAX_MS);
+    console.error(`rate limited, retry ${tries} in ${Math.round(waitMs / SECOND_MS)} s`);
+    await sleep(waitMs);
   }
 }
 
@@ -500,7 +536,7 @@ async function grade(testCase, report, provider, out) {
   if (provider === "claude") {
     const args = ["-p", "--model", GRADER_MODEL, "--output-format", "json", ...ISOLATION_FLAGS];
     args.push("--tools", "", "--system-prompt", GRADER_SYSTEM, "--json-schema", GRADE_SCHEMA);
-    const reply = await claude(args, { cwd: REPO_ROOT, input: prompt, timeoutMs: GRADE_TIMEOUT_MS });
+    const reply = await withRetry(() => claude(args, { cwd: REPO_ROOT, input: prompt, timeoutMs: GRADE_TIMEOUT_MS }));
     return reply.structured_output ?? JSON.parse(reply.result);
   }
   const reply = await codex({
@@ -664,8 +700,9 @@ async function main() {
   }
   const skill = positionals[0];
   if (!skill) throw new Error("usage: run.mjs <skill> [--provider claude|codex] [--case id] [--runs n] [--model name]");
-  pace.gapMs = skill === "review" ? RUN_GAP_MS : 0;
   if (!PROVIDERS.has(values.provider)) throw new Error(`unknown provider: ${values.provider}`);
+  // The gap only protects the Claude rate limit. Codex review rows have no withRetry, so they get no gap.
+  pace.gapMs = skill === "review" && values.provider === "claude" ? RUN_GAP_MS : 0;
   const runs = Number(values.runs);
   if (!Number.isInteger(runs) || runs < 1) throw new Error(`runs must be a positive integer: ${values.runs}`);
   const parallel = values.parallel === undefined
