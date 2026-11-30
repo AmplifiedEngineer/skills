@@ -10,4 +10,4 @@ List the tools your host has and look for names with Atlassian, Jira or Confluen
 
 - Auth is OAuth handled by the host. Do not ask for tokens.
 - The server covers Jira, Confluence and search. It is the only route that works with no local binary.
-- Judge read tools and write tools from the tool name and description. Create, edit, transition, comment and delete tools write. Confirm with the user before you call one, unless they asked for that write.
+- Judge read tools and write tools from the tool name and description. Create, edit, transition, assign, clone, link, attach, watcher, comment, archive and delete tools write. Confirm with the user before you call one, unless they asked for that write.

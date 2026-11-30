@@ -6,7 +6,7 @@ Checked with `acli --help` and the group helps on 1.3.39-stable.
 |---|---|---|
 | `jira` | Jira Cloud commands, see acli-jira.md | Use |
 | `confluence` | Confluence Cloud commands (`auth`, `blog`, `page`, `space`), see acli-confluence.md | Use |
-| `auth` | OAuth to multiple Atlassian accounts: `login`, `logout`, `status`, `switch` | Use |
+| `auth` | OAuth to multiple Atlassian accounts: `login`, `logout`, `status`, `switch` | Use `status` and `switch`. `login` and `logout` need confirmation. `logout` logs out of every OAuth account |
 | `admin` | Organization admin: `auth`, and `user` with `activate`, `cancel-delete`, `deactivate`, `delete` (all write) | Only when the user asks. It manages users |
 | `guard` | Atlassian Guard CLI. It may answer `Plugin guard not found` | Only when the user asks and the plugin exists |
 | `rovodev` | Rovo Dev, Atlassian's AI coding agent (Beta). Separate login, not covered by this skill | Skip |
