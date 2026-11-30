@@ -98,7 +98,7 @@ Load `rust/testing.md` when you write or review a test, or reproduce a bug as a 
 - CI runs `cargo fmt --check` and Clippy on all targets with warnings denied. Lint levels live in `[workspace.lints]`.
 - Check dependencies with `cargo deny` or `cargo audit`, keep features additive, and test the MSRV.
 
-Load `rust/tooling-and-ci.md` when you change `Cargo.toml` lints, CI, the toolchain, features or dependencies..
+Load `rust/tooling-and-ci.md` when you change `Cargo.toml` lints, CI, the toolchain, features or dependencies.
 
 ### Project structure
 

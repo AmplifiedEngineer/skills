@@ -82,7 +82,7 @@ Function signatures, defaults, classes, properties, special methods and module s
 16. **Define `__eq__` and `__hash__` together.** A class that defines `__eq__` alone becomes unhashable. Hash only fields that do not change.
     Check: `PLW1641`.
 
-17. **Do not put `functools.cache` or `lru_cache` on a method.** The cache holds a reference to `self`: `cache` keeps every instance alive, and `lru_cache` keeps up to `maxsize` of them. Cache a module-level function, or use `functools.cached_property` for a per-instance value. `cached_property` needs an instance `__dict__`, so it fails on a `slots=True` dataclass. Compute the value in `__post_init__` there.
+17. **Do not put `functools.cache` or `lru_cache` on a method.** The cache holds a reference to `self`: `cache` keeps every instance alive, and `lru_cache` keeps up to `maxsize` of them. Cache a module-level function, or use `functools.cached_property` for a per-instance value. `cached_property` needs an instance `__dict__`, so it fails on a `slots=True` dataclass. There, declare the field with `field(init=False)` and set it in `__post_init__` with `object.__setattr__(self, "name", value)`. A plain `self.name = value` raises `FrozenInstanceError` on a frozen dataclass.
     Check: `B019`.
 
 18. **Avoid module-level mutable state and `global`.** Pass state in, or hold it on an object the caller owns.

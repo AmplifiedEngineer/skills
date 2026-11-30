@@ -70,7 +70,7 @@ test('charges the customer once', async () => {
 
 - A single standalone function: `jest.fn()` or `vi.fn()` is enough.
 - A module side effect you can't inject (a logger imported for its effect): `jest.mock()` or `vi.mock()` at the boundary.
-- Anything the base rule says to leave alone: tables or services owned by another team, or a dependency you can exercise with a real object instead of a mock.
+- Anything the base rule says to leave alone: the database tables owned by another service, or a dependency you can exercise with a real object instead of a mock.
 
 ## Common mistakes
 

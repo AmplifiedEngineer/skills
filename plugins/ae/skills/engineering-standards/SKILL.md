@@ -10,7 +10,7 @@ Team engineering standards for code design, commits, pull requests, testing, and
 
 ## Language rules
 
-When the code or diff touches a file of one of these kinds, load the matching index reference, then only the topic files the change needs. Each index lists its topic files and says when to load each one.
+When the code or diff touches a file of one of these kinds, load the matching index reference, then only the topic files the change needs. The Python and Rust indexes list their topic files and say when to load each one. The JavaScript reference is a single file, so load it whole.
 
 - `.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs`: [references/javascript.md](references/javascript.md)
 - `.py`, `.pyi`: [references/python.md](references/python.md)

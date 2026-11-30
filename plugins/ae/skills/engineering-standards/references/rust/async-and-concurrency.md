@@ -23,12 +23,12 @@ Threads, locks, channels and async tasks, with Tokio as the example runtime. A l
 
    ```rust
    // wrong: the guard is alive at the await
-   let mut map = state.lock().unwrap();
+   let mut map = state.lock().map_err(|e| Error::Lock(e.to_string()))?;
    map.insert(key, value);
    client.notify().await;
    // right
    {
-       let mut map = state.lock().unwrap();
+       let mut map = state.lock().map_err(|e| Error::Lock(e.to_string()))?;
        map.insert(key, value);
    }
    client.notify().await;
@@ -42,7 +42,7 @@ Threads, locks, channels and async tasks, with Tokio as the example runtime. A l
    Why: locking the same lock again inside the body deadlocks.
    Check: `clippy::significant_drop_in_scrutinee` (nursery), and rustc `if_let_rescope` during an edition migration.
 
-6. **Decide what to do on a poisoned `Mutex`.** `lock().unwrap()` passes the first panic on, and it is the usual choice. Recover with `into_inner()` only when a panic mid-update cannot break the data.
+6. **Decide what to do on a poisoned `Mutex`.** A poisoned lock is a run-time failure. Library and production code return it as an error with `?`, as error-handling rule 2 asks, and wrap the `PoisonError` with `e.to_string()` so the cause stays (error-handling rule 12). The examples in rule 4 assume a function that returns `Result`. Use `lock().unwrap()` only in tests. Recover with `into_inner()` only when a panic mid-update cannot break the data.
    Why: poisoning means a holder panicked, maybe halfway through a change. The Tokio mutex does not poison.
 
 ## Tasks and cancellation
