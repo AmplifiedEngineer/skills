@@ -30,4 +30,4 @@ Commands labeled `[Enriched]` in `twg help <command>` spend Rovo credits (for ex
 | Confluence spaces | `twg confluence space list`, `twg confluence space get` |
 | Cross-product context (Enriched) | `twg context get`, `twg context jira workitem`, `twg context confluence page` |
 
-Writes exist (for example `twg confluence content create`, `twg confluence content comments create`, `twg confluence space delete`). Treat any command outside the table above as a write until its help says otherwise. Confirm with the user before you run a write, unless they asked for that write. Written text follows the writing-style skill.
+Writes exist (for example `twg confluence content create`, `twg confluence content comments create`, `twg confluence space delete`). The auth and status checks in [Install and auth](#install-and-auth) (`twg doctor`, `twg whoami`) and the help commands (`twg --help`, `twg help describe <command>`) are allowed reads. Treat any other command outside the table above as a write until its help says otherwise. Confirm with the user before you run a write, unless they asked for that write. Written text follows the writing-style skill.

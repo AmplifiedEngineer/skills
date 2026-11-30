@@ -17,5 +17,5 @@ Checked with `acli --help` and the group helps on 1.3.39-stable.
 ## Authentication
 
 - `acli auth login` signs in to Jira and Confluence sites with OAuth and supports several accounts. `acli auth status` shows OAuth status and `acli auth switch` changes the active account. `acli auth logout` logs out of all OAuth accounts.
-- Each product also has its own `acli jira auth` and `acli confluence auth`, with `login` (OAuth or API token), `logout`, `status` and `switch`. Jira and Confluence authenticate separately, so a passing Jira status says nothing about Confluence.
+- Each product also has its own `acli jira auth` and `acli confluence auth`, with `login` (OAuth, the only method this skill uses), `logout`, `status` and `switch`. Jira and Confluence authenticate separately, so a passing Jira status says nothing about Confluence.
 - `acli admin auth` is a third, separate login for organization admin tasks.

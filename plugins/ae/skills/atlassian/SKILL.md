@@ -1,11 +1,11 @@
 ---
 name: atlassian
-description: Chooses how to reach Jira work items, Confluence pages and Teamwork Graph data (the Atlassian MCP server, the acli CLI or the twg CLI) and says how to use each. Use when a task names a Jira key such as ABC-123 or a Confluence page or URL, or when you need to read or write Jira or Confluence. The research, plan and implement skills load it when a task names a Jira key or a Confluence page.
+description: Chooses how to reach Jira work items, Confluence pages and Teamwork Graph data (the Atlassian MCP server, the acli CLI or the twg CLI) and says how to use each. Use when a task names a Jira key such as ABC-123 or a Confluence page or URL, or when you need to read or write Jira or Confluence.
 ---
 
 # Atlassian access
 
-Three routes reach Atlassian: the Atlassian MCP server, `acli` (Jira and Confluence) and `twg` (Teamwork Graph, Jira, Confluence). Use the first route that works, in the order below. Read only unless the task is a write.
+Three routes reach Atlassian: the Atlassian MCP server, `acli` (Jira and Confluence) and `twg` (Teamwork Graph, Jira, Confluence). Use the first route that works, in the order below, except to find a Confluence page (see the rule after the list). Read only unless the task is a write.
 
 ## Hard rules
 
@@ -20,11 +20,11 @@ Three routes reach Atlassian: the Atlassian MCP server, `acli` (Jira and Conflue
 ## Selection order
 
 1. **MCP server.** Check whether an Atlassian tool is available in this session. Look for tools with Atlassian, Jira or Confluence in the name. If they are connected, use them. Details in [references/mcp.md](references/mcp.md).
-2. **acli.** If `command -v acli` finds it and the product's auth status passes, use it. Check the version once per session before the first acli call, as in [Detection](#detection). If acli is too old, unreadable or missing, go to twg. acli is best at Jira work items. For Confluence it can view pages, spaces and blogs. Commands in [references/acli-jira.md](references/acli-jira.md) and [references/acli-confluence.md](references/acli-confluence.md).
+2. **acli.** If `command -v acli` finds it and the product's auth status passes, use it. Check the version once per session before the first acli call, as in [Detection](#detection). If acli is too old, unreadable or missing, go to twg. acli is best at Jira work items. For Confluence it can view a page by ID, and list spaces and blogs. Commands in [references/acli-jira.md](references/acli-jira.md) and [references/acli-confluence.md](references/acli-confluence.md).
 3. **twg.** If `command -v twg` finds it and `twg doctor` passes, use it. twg is best at Confluence search and at cross-product Teamwork Graph queries, which acli cannot do. Commands in [references/twg.md](references/twg.md).
 4. Else mark Atlassian unavailable and say so.
 
-acli has no Confluence page search and no page list. Walking a page tree is slow, so twg search is the better fallback for finding pages. Only twg offers cross-product Teamwork Graph queries.
+**Finding a Confluence page.** Use the MCP server if it is connected. If not, use `twg confluence search text` when `twg doctor` passes. Use acli only when neither works, and then walk the page tree from the space homepage, as in [references/acli-confluence.md](references/acli-confluence.md). acli has no page search and no page list. Once you have a page ID, the selection order above applies again.
 
 ## Detection
 
@@ -49,7 +49,7 @@ command -v twg && twg doctor
 - `page view` needs `--id`. To find pages, walk from the space homepage. The recipe is in [references/acli-confluence.md](references/acli-confluence.md).
 - `unknown command "confluence"` means acli predates Confluence support. Check `acli --version` and upgrade.
 - The published acli docs lag the binary. Trust `acli <cmd> --help`.
-- Install: `brew tap atlassian/homebrew-acli`, `brew trust atlassian/acli`, then `brew install acli`.
+- Install: `brew tap atlassian/homebrew-acli`, then `brew install acli`.
 
 ## Reading a task that names Atlassian
 

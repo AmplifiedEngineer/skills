@@ -47,7 +47,7 @@ These change Confluence state. Confirm with the user before you run one, unless 
 - `space archive` and `space restore`: `--key`, `--json`.
 - `blog create`: `--space-id`, `--title`, `--body` (storage format XHTML), `--from-file`, `--from-json`, `--generate-json`, `--status` (for example `draft`), `--private`, `--created-at`, `--json`.
 
-`auth login` takes `--web` for OAuth, or `--site`, `--email` and `--token` (token read from standard input) for an API token.
+`auth login` takes `--web` for OAuth. This skill uses OAuth only.
 
 ## What acli can and cannot do for Confluence
 
