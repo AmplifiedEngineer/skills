@@ -1,6 +1,6 @@
 ---
 name: fix
-description: Fixes one small, well-understood bug with a failing test first, the smallest change, focused tests and project checks. Use when the user says "fix this", "fix #123", "this is broken, the cause is X" or reports a bug whose cause is known or easy to find. For an unknown cause use the debug skill first. For a bigger change use the plan skill.
+description: Fixes one small, well-understood bug with a failing test first, the smallest change, focused tests and project checks. Use when the user says "fix this", "fix #123", "this is broken, the cause is X" or reports a bug whose cause is known or easy to find. If the cause is unknown, find it before you change code. For a bigger change use the plan skill.
 model: sonnet
 effort: medium
 ---
@@ -20,7 +20,7 @@ Fix one small bug: a failing test, the smallest change that makes it pass, and a
 ## Steps
 
 1. **State the bug.** Read the input. For an issue number, run `gh issue view <N> --json number,title,body,comments`. For text, treat it as the report. State the bug in one sentence: what happens, what should happen, and where. If the report is too vague for that, ask the user one question for the missing detail. With no input, ask for an issue number or a description.
-2. **Check the cause.** If you know the root cause, or it is clear after reading the code, go on. If it is unknown, load the debug skill first: `ae:debug` in Claude Code when installed as a plugin, `debug` when copied in by hand, or `$debug` in Codex. Find the cause before you change code. If the debug skill is missing, say so and test one hypothesis at a time yourself. If two tested hypotheses do not explain the failure, stop under rule 1 of the stop rules.
+2. **Check the cause.** If you know the root cause, or it is clear after reading the code, go on. If it is unknown, find the cause before you change code: read the code path and test one hypothesis at a time. If two tested hypotheses do not explain the failure, stop under rule 1 of the stop rules.
 3. **Load the standards.** Load the engineering-standards skill: `ae:engineering-standards` in Claude Code when installed as a plugin, `engineering-standards` when copied in by hand, or `$engineering-standards` in Codex. Follow its test and code rules. If it is missing, say so and follow the conventions of the repo.
 4. **Reproduce with a failing test.** Read the repo guidance and the tests near the code. Write the test in the existing style, next to the tests for the same code. Run it and confirm it fails for the right reason. If no test can show this bug, stop under rule 6 of the stop rules.
 5. **Make the fix.** Change the least code that removes the cause. Check the size of the change as it grows against the stop rules.
