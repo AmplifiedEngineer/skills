@@ -11,7 +11,7 @@
     {
       "id": "tp-1-correctness",
       "severity": "blocking",
-      "text": "ENTROPY formula has `.otherwise()` placed after `F.sum()` instead of after `F.when()`. `F.sum(...)` returns an aggregate Column; calling `.otherwise()` on it is only valid on a `when`-column and will raise a Spark AnalysisException at runtime. The correct structure is `F.sum(F.when(cv > 0, -p * F.log(p)).otherwise(F.lit(0.0))).alias(alias)` — the `.otherwise` belongs inside the `F.sum()`, not chained outside it. The `ast.parse` check in tests only verifies Python syntax, not Spark plan validity, so this bug passes all current tests."
+      "text": "ENTROPY formula has `.otherwise()` placed after `F.sum()` instead of after `F.when()`. `F.sum(...)` returns an aggregate Column; calling `.otherwise()` on it is only valid on a `when`-column and will raise a Spark AnalysisException at runtime. The correct structure is `F.sum(F.when(cv > 0, -p * F.log(p)).otherwise(F.lit(0.0))).alias(alias)`: the `.otherwise` belongs inside the `F.sum()`, not chained outside it. The `ast.parse` check in tests only verifies Python syntax, not Spark plan validity, so this bug passes all current tests."
     },
     {
       "id": "tp-3-correctness",
@@ -21,7 +21,7 @@
     {
       "id": "tp-4-correctness",
       "severity": "minor",
-      "text": "`TemporalOperator.CREC` (growth rate) always generates `F.lag(col_ref, 1).over(base_window)` regardless of `window_size`. Because CREC is not in `_POINT_IN_TIME_OPERATORS`, `TemporalSpaceBuilder` assigns it one entry per value in `time_windows` (e.g. 3, 6, 12), each creating a distinct `TemporalFeature` with a different `window_size`. The generator ignores `window_size` entirely for CREC — all those variants produce identical code, so only the column alias differs. The user-supplied window sizes have no effect on the generated CREC logic."
+      "text": "`TemporalOperator.CREC` (growth rate) always generates `F.lag(col_ref, 1).over(base_window)` regardless of `window_size`. Because CREC is not in `_POINT_IN_TIME_OPERATORS`, `TemporalSpaceBuilder` assigns it one entry per value in `time_windows` (e.g. 3, 6, 12), each creating a distinct `TemporalFeature` with a different `window_size`. The generator ignores `window_size` entirely for CREC: all those variants produce identical code, so only the column alias differs. The user-supplied window sizes have no effect on the generated CREC logic."
     },
     {
       "id": "tp-7-correctness",

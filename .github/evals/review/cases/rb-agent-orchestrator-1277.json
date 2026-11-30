@@ -21,7 +21,7 @@
     {
       "id": "tp-5-correctness",
       "severity": "blocking",
-      "text": "`run_smoke_tests` references `$REPO_ROOT/packages/agent-orchestrator/bin/ao.js`, but that directory no longer exists — the wrapper package is at `packages/ao/bin/ao.js`. The smoke tests will always fail with a missing file error even on a healthy source checkout. This was present before the rename but the PR had the opportunity to fix it while touching this file, and the broken path now receives wider exposure since the script is bundled and more likely to be audited."
+      "text": "`run_smoke_tests` references `$REPO_ROOT/packages/agent-orchestrator/bin/ao.js`, but that directory no longer exists: the wrapper package is at `packages/ao/bin/ao.js`. The smoke tests will always fail with a missing file error even on a healthy source checkout. This was present before the rename but the PR had the opportunity to fix it while touching this file, and the broken path now receives wider exposure since the script is bundled and more likely to be audited."
     },
     {
       "id": "tp-6-correctness",

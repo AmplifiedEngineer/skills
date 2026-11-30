@@ -41,7 +41,7 @@
     {
       "id": "tp-11-correctness",
       "severity": "minor",
-      "text": "`Stream.Read(buffer, 0, requestedLength)` is not guaranteed to return all requested bytes in a single call (this is especially true for network-backed streams or any non-MemoryStream). The current implementation responds with only the bytes returned by a single `Read` and then calls `loadingRequest.FinishLoading()` in the caller, so AVFoundation will receive truncated chunks. The read should loop until either `requestedLength` bytes have been read or end of stream is reached before calling `Respond`. Additionally, allocating `new byte[requestedLength]` for potentially large requests is wasteful — consider reading in fixed-size buffers and calling `Respond` multiple times."
+      "text": "`Stream.Read(buffer, 0, requestedLength)` is not guaranteed to return all requested bytes in a single call (this is especially true for network-backed streams or any non-MemoryStream). The current implementation responds with only the bytes returned by a single `Read` and then calls `loadingRequest.FinishLoading()` in the caller, so AVFoundation will receive truncated chunks. The read should loop until either `requestedLength` bytes have been read or end of stream is reached before calling `Respond`. Additionally, allocating `new byte[requestedLength]` for potentially large requests is wasteful: consider reading in fixed-size buffers and calling `Respond` multiple times."
     },
     {
       "id": "tp-14-correctness",

@@ -16,7 +16,7 @@
     {
       "id": "tp-2-reliability",
       "severity": "minor",
-      "text": "markerOppgaveSomLøst is called after innsendingService.registrer. If markerOppgaveSomLøst throws (e.g. network failure), the income report has already been published to Kafka and will be fully processed (journalfiled, etc.), but the oppgave remains unsolved. Additionally, the duplicate-check cache key was stored before registrer, so the user cannot retry — they receive a 500 and the system is left in a permanently inconsistent state: task unsolved, data processed."
+      "text": "markerOppgaveSomLøst is called after innsendingService.registrer. If markerOppgaveSomLøst throws (e.g. network failure), the income report has already been published to Kafka and will be fully processed (journalfiled, etc.), but the oppgave remains unsolved. Additionally, the duplicate-check cache key was stored before registrer, so the user cannot retry: they receive a 500 and the system is left in a permanently inconsistent state: task unsolved, data processed."
     }
   ]
 }

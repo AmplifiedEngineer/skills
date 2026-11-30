@@ -11,7 +11,7 @@
     {
       "id": "tp-2-correctness",
       "severity": "minor",
-      "text": "`unwrap_unset` now equates `None` with `UNSET`, silently replacing any legitimate `None` from the API with `default`. For API fields typed `T | None | Unset` where `None` is a meaningful value (e.g., 'explicitly cleared'), callers that supply a non-None default — such as `unwrap_unset(po.order_no, request.order_number)` — will now receive `request.order_number` when the API returns `null`, masking the API's intent. This is a behavioral breaking change to a shared utility."
+      "text": "`unwrap_unset` now equates `None` with `UNSET`, silently replacing any legitimate `None` from the API with `default`. For API fields typed `T | None | Unset` where `None` is a meaningful value (e.g., 'explicitly cleared'), callers that supply a non-None default, such as `unwrap_unset(po.order_no, request.order_number)`, will now receive `request.order_number` when the API returns `null`, masking the API's intent. This is a behavioral breaking change to a shared utility."
     },
     {
       "id": "tp-3-correctness",

@@ -11,7 +11,7 @@
     {
       "id": "tp-1-correctness",
       "severity": "blocking",
-      "text": "layer('disable') and layer('enable') are not valid reatom v2 API calls. LayerAtom is AtomSelfBinded<LogicalLayerState, LogicalLayerActions>; actions must be dispatched via store.dispatch([layer.disable()]) and store.dispatch([layer.enable()]), as demonstrated in applyNewLayerSource.ts. Calling the atom as a plain function with a string argument invokes the reducer directly with an invalid argument — not the action handler — so the remounting logic is a no-op. store is not imported in GenericRenderer.ts, so this cannot be fixed without adding that import."
+      "text": "layer('disable') and layer('enable') are not valid reatom v2 API calls. LayerAtom is AtomSelfBinded<LogicalLayerState, LogicalLayerActions>; actions must be dispatched via store.dispatch([layer.disable()]) and store.dispatch([layer.enable()]), as demonstrated in applyNewLayerSource.ts. Calling the atom as a plain function with a string argument invokes the reducer directly with an invalid argument, not the action handler, so the remounting logic is a no-op. store is not imported in GenericRenderer.ts, so this cannot be fixed without adding that import."
     },
     {
       "id": "tp-2-reliability",

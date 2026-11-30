@@ -16,7 +16,7 @@
     {
       "id": "tp-2-correctness",
       "severity": "minor",
-      "text": "formattedCompanyData is only populated when `Array.isArray(apiData)` is true. The code also explicitly handles the case where `(apiData as any)?.total` exists (suggesting the API may return a paginated wrapper object like `{results: [...], total: N}`). If the API does return a non-array wrapper, `(Array.isArray(apiData) ? apiData : []).map(...)` yields `[]`, so formattedCompanyData will be empty while totalItems is correctly set. This results in a pagination bar showing N items with zero rows displayed — silent data loss."
+      "text": "formattedCompanyData is only populated when `Array.isArray(apiData)` is true. The code also explicitly handles the case where `(apiData as any)?.total` exists (suggesting the API may return a paginated wrapper object like `{results: [...], total: N}`). If the API does return a non-array wrapper, `(Array.isArray(apiData) ? apiData : []).map(...)` yields `[]`, so formattedCompanyData will be empty while totalItems is correctly set. This results in a pagination bar showing N items with zero rows displayed: silent data loss."
     },
     {
       "id": "tp-8-correctness",

@@ -11,7 +11,7 @@
     {
       "id": "tp-1-reliability",
       "severity": "blocking",
-      "text": "Retry logic is broken. On first failure, both the step (line 113) and parent task (line 124) are immediately marked FAILED, then the exception is re-thrown. On the next retry attempt, the guard at line 54 fires (`step.status === FAILED`) and returns silently — the job is consumed without re-executing the action. The `$tries = 3` setting is effectively `$tries = 1` for actual business logic. Transient failures (network errors, AI API timeouts) will permanently fail tasks with no recovery."
+      "text": "Retry logic is broken. On first failure, both the step (line 113) and parent task (line 124) are immediately marked FAILED, then the exception is re-thrown. On the next retry attempt, the guard at line 54 fires (`step.status === FAILED`) and returns silently: the job is consumed without re-executing the action. The `$tries = 3` setting is effectively `$tries = 1` for actual business logic. Transient failures (network errors, AI API timeouts) will permanently fail tasks with no recovery."
     },
     {
       "id": "tp-2-correctness",
@@ -51,7 +51,7 @@
     {
       "id": "tp-20-maintainability",
       "severity": "minor",
-      "text": "The set of \"multi-step\" task types is hard-coded here and again in `TaskPlannerService::defaultPlan()`. Adding a new multi-step task type requires touching at least two unrelated places (and they can drift silently — e.g. a type added only to the planner would still be routed through the legacy `LogTaskRequestJob` path here, while a type added only here would dispatch the plan job but produce the default no-op `save_result` step). Consider centralizing this list (for example, in a config file or in `TaskPlannerService`) and consuming it from the controller, so the contract between routing and planning stays in sync."
+      "text": "The set of \"multi-step\" task types is hard-coded here and again in `TaskPlannerService::defaultPlan()`. Adding a new multi-step task type requires touching at least two unrelated places (and they can drift silently, e.g. a type added only to the planner would still be routed through the legacy `LogTaskRequestJob` path here, while a type added only here would dispatch the plan job but produce the default no-op `save_result` step). Consider centralizing this list (for example, in a config file or in `TaskPlannerService`) and consuming it from the controller, so the contract between routing and planning stays in sync."
     },
     {
       "id": "tp-23-reliability",

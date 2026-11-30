@@ -11,7 +11,7 @@
     {
       "id": "tp-1-correctness",
       "severity": "blocking",
-      "text": "`GetHexVal` only handles uppercase A–F hex digits. For lowercase a–f (e.g., 'a'=97), the formula `97 - 55 = 42` is returned instead of the correct 10, producing wrong byte values. `CertificateRevocationList.EncodeTbsCertList` calls `crl.AuthorizationKeyId?.HexToBytes()`, and the roundtrip test uses a lowercase key ID `\"77c2b8509a677676b12dc286d083a07ea67eba4b\"`, so the Authority Key Identifier extension in every generated CRL will carry incorrect bytes. The `AuthorityKeyIdentifierExtension.GetHexVal` was fixed in this PR to handle lowercase, but `StringExtensions.GetHexVal` was not."
+      "text": "`GetHexVal` only handles uppercase A to F hex digits. For lowercase a to f (e.g., 'a'=97), the formula `97 - 55 = 42` is returned instead of the correct 10, producing wrong byte values. `CertificateRevocationList.EncodeTbsCertList` calls `crl.AuthorizationKeyId?.HexToBytes()`, and the roundtrip test uses a lowercase key ID `\"77c2b8509a677676b12dc286d083a07ea67eba4b\"`, so the Authority Key Identifier extension in every generated CRL will carry incorrect bytes. The `AuthorityKeyIdentifierExtension.GetHexVal` was fixed in this PR to handle lowercase, but `StringExtensions.GetHexVal` was not."
     },
     {
       "id": "tp-2-correctness",
@@ -41,7 +41,7 @@
     {
       "id": "tp-21-correctness",
       "severity": "minor",
-      "text": "Parsing the hex serial number directly into `BigInteger` can produce a negative value when the high bit is set (for example serials starting with 8–F), because the hex parser uses two's-complement semantics. X.509 certificate serial numbers must be positive, so these CRLs can be encoded with invalid negative serial numbers. Parse the hex bytes as an unsigned big-endian integer or prepend a leading 00 before writing."
+      "text": "Parsing the hex serial number directly into `BigInteger` can produce a negative value when the high bit is set (for example serials starting with 8 to F), because the hex parser uses two's-complement semantics. X.509 certificate serial numbers must be positive, so these CRLs can be encoded with invalid negative serial numbers. Parse the hex bytes as an unsigned big-endian integer or prepend a leading 00 before writing."
     },
     {
       "id": "tp-22-testing",

@@ -224,7 +224,10 @@ function claude(args, { cwd, input, timeoutMs, parse = JSON.parse }) {
       clearTimeout(timer);
       if (code !== 0) {
         const detail = stderr.trim() || stdout.trim().split("\n").at(-1) || "";
-        return reject(new Error(`claude exited with ${code}: ${detail.slice(-400)}`));
+        const error = new Error(`claude exited with ${code}: ${detail.slice(-400)}`);
+        // Only stderr may drive a retry. The stdout fallback above is for the message alone.
+        error.stderr = stderr.trim();
+        return reject(error);
       }
       try {
         resolvePromise(parse(stdout));
@@ -424,12 +427,13 @@ async function withRetry(attempt) {
       if (pace.gapMs > 0) pace.gapMs = Math.max(RUN_GAP_MS, Math.round(pace.gapMs * GAP_SHRINK));
       return reply;
     } catch (error) {
-      const message = String(error.message);
-      const limited = /429|rate.?limit|overloaded|529/i.test(message);
-      if (!limited || tries >= RETRY_LIMIT) throw error;
+      // Read stderr only. A crash or timeout with no stderr is never retried.
+      const stderr = error.stderr ?? "";
+      const limited = /429|rate.?limit|overloaded|529/i.test(stderr);
+      if (!stderr || !limited || tries >= RETRY_LIMIT) throw error;
       const backoff = Math.min(RETRY_BASE_MS * 2 ** (tries - 1), RETRY_MAX_MS);
       const jittered = backoff * (JITTER_FLOOR + Math.random() * (1 - JITTER_FLOOR));
-      const waitMs = Math.max(jittered, retryAfterMs(message));
+      const waitMs = Math.max(jittered, retryAfterMs(stderr));
       pace.gapMs = Math.min(pace.gapMs * 2, GAP_MAX_MS);
       console.error(`rate limited, retry ${tries} in ${Math.round(waitMs / SECOND_MS)} s`);
       await sleep(waitMs);
@@ -440,6 +444,11 @@ async function withRetry(attempt) {
 function costByModel(usage = {}) {
   const entries = Object.entries(usage).map(([name, use]) => [name, Number((use.costUSD ?? 0).toFixed(2))]);
   return Object.fromEntries(entries);
+}
+
+/** The reviewer pin is written into the prompt for claude with_skill runs only. */
+function pinApplied(provider, config) {
+  return provider === "claude" && config === CONFIG_WITH_SKILL;
 }
 
 async function review(testCase, skill, config, { model, effort, reviewerModel, reviewerEffort }, cwd, provider) {
@@ -513,8 +522,9 @@ async function runOne(job, skill, agent, out, provider) {
     provider,
     model: agent.model ?? null,
     effort: agent.effort ?? null,
-    reviewer_model: agent.reviewerModel ?? null,
-    reviewer_effort: agent.reviewerEffort ?? null,
+    // The pin reaches the model only on claude with_skill runs (see review()), so only those rows record it.
+    reviewer_model: pinApplied(provider, config) ? agent.reviewerModel ?? null : null,
+    reviewer_effort: pinApplied(provider, config) ? agent.reviewerEffort ?? null : null,
     case: testCase.id,
     config,
     run: index,

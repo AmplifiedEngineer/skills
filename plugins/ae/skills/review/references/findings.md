@@ -27,7 +27,9 @@ A reviewer who reads a diff notices some of what it adds and rules on what it no
 - every **check** it adds or changes: a validator, pattern, parser, filter or guard;
 - every **side effect** it adds: a call to a network, a model, another program or the disk;
 - every **behaviour** a user or caller can see that is now different;
-- every piece of **state** it writes: a flag, a status, a file or a record, with each path that sets it.
+- every piece of **state** it writes: a flag, a status, a file or a record, with each path that sets it;
+- every **dependency** it adds: a required parameter, constructor argument, injected service or generated call, with the place that must provide it;
+- every **new file** it adds, with the manifest that must list it for a build or package.
 
 Keep the map to facts: what and where. Give each pattern and each guard its own line. A function that applies six patterns is six items, because one line for the function gets one ruling and five patterns go untested.
 

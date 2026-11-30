@@ -16,7 +16,7 @@
     {
       "id": "tp-4-correctness",
       "severity": "minor",
-      "text": "The `fn` passed to `traceCallback` for `pg:pool:connect` does nothing except assign `response.callback = tracedCb`. The `TracingChannel` API contract requires `fn` to actually initiate the async operation so the `start`→`end` synchronous span covers that work. Here the `end` event fires immediately after the assignment — before `newClient()`, before any queue push, before any pool logic runs. The real async initiation happens after `traceCallback` returns (lines 230-265). APM tools measuring the synchronous span will see a near-zero duration and no meaningful work. Compare with the `pg:query` and `pg:connection` channels where `fn` correctly calls `enqueue()` and `_connect()` respectively."
+      "text": "The `fn` passed to `traceCallback` for `pg:pool:connect` does nothing except assign `response.callback = tracedCb`. The `TracingChannel` API contract requires `fn` to actually initiate the async operation so the `start`→`end` synchronous span covers that work. Here the `end` event fires immediately after the assignment, before `newClient()`, before any queue push, before any pool logic runs. The real async initiation happens after `traceCallback` returns (lines 230-265). APM tools measuring the synchronous span will see a near-zero duration and no meaningful work. Compare with the `pg:query` and `pg:connection` channels where `fn` correctly calls `enqueue()` and `_connect()` respectively."
     },
     {
       "id": "tp-5-correctness",
