@@ -75,9 +75,9 @@ List quick wins (high impact, size S) on their own so they can be done now. For 
 
 ## Output
 
-Write one document with the sections in [templates/audit-report.md](templates/audit-report.md): Executive Summary (at most 10 sentences, an overall grade A to F with the reason, the top 3 risks and the top 3 opportunities), Repo Map, Audit Report, Improvement Strategy, Task Plan and Open Questions. The Open Questions section lists what a human must decide: product intent, deprecation candidates, performance targets. It is part of the document. Do not stop and wait for answers.
+Write one document with the sections in [templates/audit-report.md](templates/audit-report.md): Audit metadata, Executive Summary (at most 10 sentences, an overall grade A to F with the reason, the top 3 risks and the top 3 opportunities), Repo Map, Audit Report, Improvement Strategy, Task Plan and Open Questions. The Open Questions section lists what a human must decide: product intent, deprecation candidates, performance targets. It is part of the document. Do not stop and wait for answers.
 
-Save the document to `.ae/audit/<YYYY-MM-DD>-<repo-or-topic>.md` at the repo root, creating the folder when it is missing, then show it in chat. Write to another path only when the user names one. The audit must stay out of git: when `git check-ignore -q .ae/audit/` fails, append the line `.ae/` to the file that `git rev-parse --git-path info/exclude` prints.
+Save the document to `.ae/audit/<YYYY-MM-DD>-<repo-or-topic>.md` at the repo root, creating the folder when it is missing, then show it in chat. Write to another path only when the user names one. The audit must stay out of git: when `git check-ignore -q .ae/audit/` fails, append the line `.ae/` to the file that `git rev-parse --git-path info/exclude` prints. When that file does not end in a newline, add one first so the `.ae/` line starts on its own line. When the repo is not a git repo, report that and skip this step.
 
 The report carries no AI attribution: no generated-by line, footer or co-author trailer.
 

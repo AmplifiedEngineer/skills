@@ -36,7 +36,7 @@ Check each dimension. Skip a bullet that does not apply. If a dimension is healt
 - Outdated dependencies with known CVEs
 - Overly permissive configs
 
-Read the code and config. Do not run scanners that install or write anything. Report a CVE only when you can cite the manifest line and the advisory, otherwise mark it `[unverified]`.
+Read the code and config. Do not run scanners. Report a CVE only when you can cite the manifest line and the advisory, otherwise mark it `[unverified]`.
 
 ## Testing
 

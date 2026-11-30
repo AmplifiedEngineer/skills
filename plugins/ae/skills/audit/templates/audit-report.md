@@ -59,6 +59,12 @@
 <!-- High impact, size S. -->
 
 ### Milestone 0, safety net
+<!-- For each change whose prerequisites are unclear, one note. Do not run the change. -->
+- Prerequisite note:
+  - Change to try:
+  - Expected failure:
+  - Prerequisite that would prevent it:
+
 ### Milestone 1, critical fixes
 ### Milestone 2, high-leverage improvements
 ### Milestone 3, quality and polish
@@ -66,6 +72,10 @@
 | ID | Title | Milestone | Areas | Acceptance criteria | Effort | Risk | Depends on |
 |---|---|---|---|---|---|---|---|
 | T-001 | | | | | | | |
+
+### Task descriptions
+<!-- One paragraph per task in the table above: what the change is and why it matters. -->
+- T-001 (title):
 
 ### Sketches for the top 3 tasks
 <!-- Approach, key steps, gotchas. -->
