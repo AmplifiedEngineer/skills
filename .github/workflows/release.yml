@@ -59,6 +59,12 @@ jobs:
         with:
           node-version: 26
 
+      - name: Debug token identity
+        env:
+          APP_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          if [[ -n "$APP_TOKEN" ]]; then echo "app token minted"; else echo "app token empty"; fi
+          GH_TOKEN="${APP_TOKEN:-$GITHUB_TOKEN_FALLBACK}" gh api /app --jq '"app slug: \(.slug)"' 2>&1 | head -1 || true
       - name: Sync the version on the pull request
         env:
           GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
