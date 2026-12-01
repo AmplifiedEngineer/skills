@@ -70,14 +70,10 @@ Change a pin only with evidence. For plan, implement and review, compare configu
 
 ## Releases
 
-A shared action from [AmplifiedEngineer/workflows](https://github.com/AmplifiedEngineer/workflows#version-rules) releases a PR merged to main only when it changes a file under `plugins/ae/skills/`. Such a PR sets the next version in both `plugins/ae/plugin.json` and `plugins/ae/.claude-plugin/plugin.json`, and the PR title decides which version that is. A PR that touches nothing under `plugins/ae/skills/` (ci, docs, manifests, tooling) needs no version change and releases nothing.
+A merge to main releases only when the PR changes a file under `plugins/ae/skills/`. A PR that touches nothing under `plugins/ae/skills/` (ci, docs, manifests, tooling) needs no version change and releases nothing. The shared action in [AmplifiedEngineer/workflows](https://github.com/AmplifiedEngineer/workflows#version-rules) does the release.
 
-The rule before 1.0.0: a `feat` or `!` title bumps the minor, anything else the patch. From 1.0.0: `!` bumps the major, `feat` the minor, anything else the patch. The first release (no tag yet) is the version both manifests hold. The workflows README has the full rules.
+The workflow sets the version for you. It takes the latest `vX.Y.Z` tag and the PR title, then writes the next version into both `plugins/ae/plugin.json` and `plugins/ae/.claude-plugin/plugin.json`. It commits that as `chore(release)` on the PR branch and starts the check on the new commit. A commit pushed with the workflow token does not start the normal checks, so the check starts through its `workflow_dispatch` trigger. A branch cut before that trigger existed cannot start the check until it merges main. Every push to main re-syncs all open PRs against the new tag, so a PR never keeps a stale version. Do not set the version by hand.
 
-The `release / verify` check fails when a manifest holds the wrong version. Its message names the file and the version, like `<file> has X, set it to Y`. To fix it:
+The rule before 1.0.0: a `feat` or `!` title bumps the minor, anything else the patch. From 1.0.0: `!` bumps the major, `feat` the minor, anything else the patch. The first release (no tag yet) is the version both manifests hold.
 
-1. Push the PR and read the failing line.
-2. Set that version in both manifests.
-3. Push again.
-
-Open PRs conflict on the two manifests. After another PR merges, update your branch and set the version again. Do not edit a PR title after the check passes without waiting for the re-run. If a release run on main goes red, re-run it. The `release` mode repairs a missing release itself.
+A PR from a fork gets no write token, so the workflow cannot push there. Its `release / verify` check fails with `<file> has X, set it to Y`. Set that version in both manifests and push.
