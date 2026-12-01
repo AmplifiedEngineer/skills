@@ -63,8 +63,10 @@ jobs:
         env:
           APP_TOKEN: ${{ steps.app.outputs.token }}
         run: |
-          if [[ -n "$APP_TOKEN" ]]; then echo "app token minted"; else echo "app token empty"; fi
-          GH_TOKEN="${APP_TOKEN:-$GITHUB_TOKEN_FALLBACK}" gh api /app --jq '"app slug: \(.slug)"' 2>&1 | head -1 || true
+          for path in repos/AmplifiedEngineer/skills repos/AmplifiedEngineer/skills/pulls/42 repos/AmplifiedEngineer/skills/pulls repos/AmplifiedEngineer/skills/actions/workflows; do
+            code=$(GH_TOKEN="$APP_TOKEN" gh api -i "$path" 2>/dev/null | head -1 || true)
+            echo "app $path -> $code"
+          done
       - name: Sync the version on the pull request
         env:
           GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
