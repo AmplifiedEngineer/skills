@@ -113,7 +113,8 @@ fi
 description="${description:0:${STATUS_DESCRIPTION_LIMIT}}"
 
 if [[ "${mode}" == "sync" ]]; then
-  gh api --method POST "repos/${GITHUB_REPOSITORY}/statuses/${final_sha}" \
+  # The igorjs app has no commit status permission, so the status uses the workflow token.
+  GH_TOKEN="${STATUS_TOKEN:-${GH_TOKEN}}" gh api --method POST "repos/${GITHUB_REPOSITORY}/statuses/${final_sha}" \
     -f state=success -f context="${STATUS_CONTEXT}" -f description="${description}" >/dev/null
 fi
 
