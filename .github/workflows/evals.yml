@@ -1,26 +1,26 @@
 name: skill evals
 
+# Manual only. Pick the suites with `changed` to run each suite whose skill,
+# cases or runner files differ from the base branch.
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    branches: [main]
-    paths:
-      - "plugins/ae/skills/**"
-      - ".github/evals/run.mjs"
-      - ".github/workflows/evals.yml"
   workflow_dispatch:
     inputs:
+      suite:
+        description: Suite to run, or changed for the suites whose files differ from base
+        type: choice
+        options: [changed, plan, implement, review]
+        default: changed
+        required: true
+      base:
+        description: Base branch to compare with when suite is changed
+        type: string
+        default: main
+        required: true
       provider:
         description: Agent runner to evaluate
         type: choice
         options: [claude, codex, both]
         default: both
-        required: true
-      suite:
-        description: Eval suite to run
-        type: choice
-        options: [plan, implement, review, all]
-        default: all
         required: true
       runs:
         description: Runs per case and configuration
@@ -35,19 +35,62 @@ on:
 permissions: {}
 
 concurrency:
-  group: evals-${{ github.event.pull_request.number || github.ref }}
+  group: evals-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  evals:
+  select:
     permissions:
       contents: read
-    if: >-
-      github.event_name != 'pull_request' ||
-      (github.event.pull_request.draft == false &&
-       github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 10
+    outputs:
+      suites: ${{ steps.pick.outputs.suites }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - id: pick
+        env:
+          EVAL_SUITE: ${{ inputs.suite }}
+          EVAL_BASE: ${{ inputs.base }}
+        run: |
+          set -euo pipefail
+          all_suites=(plan implement review)
+          suites=()
+          if [[ "$EVAL_SUITE" != "changed" ]]; then
+            suites=("$EVAL_SUITE")
+          else
+            git fetch --no-tags origin "+refs/heads/$EVAL_BASE:refs/remotes/origin/$EVAL_BASE"
+            changed=$(git diff --name-only "origin/$EVAL_BASE...HEAD")
+            if grep -qE '^\.github/(evals/run\.mjs|workflows/evals\.yml)$' <<<"$changed"; then
+              suites=("${all_suites[@]}")
+            else
+              for suite in "${all_suites[@]}"; do
+                if grep -qE "^(plugins/ae/skills/$suite/|\.github/evals/$suite/)" <<<"$changed"; then
+                  suites+=("$suite")
+                fi
+              done
+            fi
+          fi
+          if [[ ${#suites[@]} -eq 0 ]]; then
+            json="[]"
+          else
+            json=$(printf '%s\n' "${suites[@]}" | jq -R . | jq -cs .)
+          fi
+          echo "suites=$json" >> "$GITHUB_OUTPUT"
+          echo "Suites to run: $json"
+
+  evals:
+    needs: select
+    if: needs.select.outputs.suites != '[]'
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
     steps:
       - uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
         with:
@@ -57,6 +100,7 @@ jobs:
             chatgpt.com:443
             auth.openai.com:443
             api.openai.com:443
+            pipelines.actions.githubusercontent.com:443
             registry.npmjs.org:443
             github.com:443
             api.github.com:443
@@ -77,51 +121,74 @@ jobs:
         run: |
           npm install --global "@anthropic-ai/claude-code@2.1.312" "@openai/codex@0.172.0"
 
-      - name: Run selected evals
+      # Quiet on failure: -f makes curl exit without printing the response body, so no token or
+      # error payload reaches the log. The access token goes to GITHUB_ENV and is masked.
+      - name: Exchange the GitHub OIDC token for an Anthropic access token
+        if: inputs.provider != 'codex'
         env:
-          EVAL_PROVIDER: ${{ inputs.provider || 'both' }}
-          EVAL_SUITE: ${{ inputs.suite || 'all' }}
+          FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
+        run: |
+          set -euo pipefail
+          jwt=$(curl -fsS -H "authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" | jq -er '.value') \
+            || { echo "Could not mint the GitHub OIDC token." >&2; exit 1; }
+          echo "::add-mask::$jwt"
+          access=$(jq -n \
+              --arg assertion "$jwt" \
+              --arg rule "$FEDERATION_RULE_ID" \
+              --arg org "$ORGANIZATION_ID" \
+              --arg sa "$SERVICE_ACCOUNT_ID" \
+              --arg ws "$WORKSPACE_ID" \
+              '{grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: $assertion,
+                federation_rule_id: $rule, organization_id: $org,
+                service_account_id: $sa, workspace_id: $ws}' \
+            | curl -fsS https://api.anthropic.com/v1/oauth/token \
+                -H "content-type: application/json" --data @- \
+            | jq -er '.access_token') \
+            || { echo "The Anthropic token exchange failed. Check the ANTHROPIC_* variables and the federation rule." >&2; exit 1; }
+          echo "::add-mask::$access"
+          echo "ANTHROPIC_AUTH_TOKEN=$access" >> "$GITHUB_ENV"
+
+      # Each CLI gets only its own credential, in its own step. The Claude step never sees the
+      # OpenAI key, and the Codex step never sees the Anthropic token.
+      - name: Run Claude Code evals
+        if: inputs.provider != 'codex'
+        env:
+          EVAL_SUITES: ${{ needs.select.outputs.suites }}
           EVAL_RUNS: ${{ inputs.runs || 3 }}
           EVAL_MODEL: ${{ inputs.model }}
           CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
           CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          CODEX_AUTH_JSON_B64: ${{ secrets.CODEX_AUTH_JSON_B64 }}
         run: |
           set -euo pipefail
-
-          providers=("$EVAL_PROVIDER")
-          if [[ "$EVAL_PROVIDER" == "both" ]]; then providers=(claude codex); fi
-          suites=("$EVAL_SUITE")
-          if [[ "$EVAL_SUITE" == "all" ]]; then suites=(plan implement review); fi
-
-          if [[ " ${providers[*]} " == *" codex "* ]]; then
-            if [[ -z "$CODEX_AUTH_JSON_B64" ]]; then
-              echo "Set the CODEX_AUTH_JSON_B64 Actions secret to run Codex evals with ChatGPT sign-in." >&2
-              exit 1
-            fi
-            mkdir -p "$HOME/.codex"
-            printf '%s' "$CODEX_AUTH_JSON_B64" | base64 --decode > "$HOME/.codex/auth.json"
-            chmod 600 "$HOME/.codex/auth.json"
-            jq -e . "$HOME/.codex/auth.json" >/dev/null
-            # The decoded tokens are new strings that GitHub does not mask by itself.
-            jq -r '.. | strings' "$HOME/.codex/auth.json" | while IFS= read -r value; do
-              if [[ -n "$value" ]]; then echo "::add-mask::$value"; fi
-            done
-          fi
-
-          for provider in "${providers[@]}"; do
-            if [[ "$provider" == "claude" && -z "$CLAUDE_CODE_OAUTH_TOKEN" ]]; then
-              echo "Set the CLAUDE_CODE_OAUTH_TOKEN Actions secret to run Claude Code evals." >&2
-              exit 1
-            fi
-            for suite in "${suites[@]}"; do
-              args=("$suite" --provider "$provider" --runs "$EVAL_RUNS" --configs "with_skill,baseline")
-              if [[ -n "$EVAL_MODEL" ]]; then args+=(--model "$EVAL_MODEL"); fi
-              node .github/evals/run.mjs "${args[@]}"
-            done
+          mapfile -t suites < <(jq -r '.[]' <<<"$EVAL_SUITES")
+          for suite in "${suites[@]}"; do
+            args=("$suite" --provider claude --runs "$EVAL_RUNS" --configs "with_skill,baseline")
+            if [[ -n "$EVAL_MODEL" ]]; then args+=(--model "$EVAL_MODEL"); fi
+            node .github/evals/run.mjs "${args[@]}"
           done
 
-      - name: Remove stored credentials
-        if: always()
-        run: rm -rf "$HOME/.codex"
+      - name: Run Codex evals
+        if: inputs.provider != 'claude'
+        env:
+          EVAL_SUITES: ${{ needs.select.outputs.suites }}
+          EVAL_RUNS: ${{ inputs.runs || 3 }}
+          EVAL_MODEL: ${{ inputs.model }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          set -euo pipefail
+          # GITHUB_ENV exports the Anthropic token to every later step, so drop it here.
+          unset ANTHROPIC_AUTH_TOKEN
+          if [[ -z "$OPENAI_API_KEY" ]]; then
+            echo "Set the OPENAI_API_KEY Actions secret to run Codex evals." >&2
+            exit 1
+          fi
+          mapfile -t suites < <(jq -r '.[]' <<<"$EVAL_SUITES")
+          for suite in "${suites[@]}"; do
+            args=("$suite" --provider codex --runs "$EVAL_RUNS" --configs "with_skill,baseline")
+            if [[ -n "$EVAL_MODEL" ]]; then args+=(--model "$EVAL_MODEL"); fi
+            node .github/evals/run.mjs "${args[@]}"
+          done
