@@ -5,6 +5,9 @@ on:
     types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
+  # Started by the release workflow after it pushes a version commit. A commit that GITHUB_TOKEN
+  # pushes does not start pull_request runs, so this trigger runs the check on that commit.
+  workflow_dispatch:
 
 permissions:
   contents: read
