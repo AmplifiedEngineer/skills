@@ -121,6 +121,8 @@ jobs:
         run: |
           npm install --global "@anthropic-ai/claude-code@2.1.312" "@openai/codex@0.172.0"
 
+      # Quiet on failure: -f makes curl exit without printing the response body, so no token or
+      # error payload reaches the log. The access token goes to GITHUB_ENV and is masked.
       - name: Exchange the GitHub OIDC token for an Anthropic access token
         if: inputs.provider != 'codex'
         env:
@@ -130,8 +132,9 @@ jobs:
           WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
         run: |
           set -euo pipefail
-          jwt=$(curl -sS -H "authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" | jq -er '.value')
+          jwt=$(curl -fsS -H "authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" | jq -er '.value') \
+            || { echo "Could not mint the GitHub OIDC token." >&2; exit 1; }
           echo "::add-mask::$jwt"
           access=$(jq -n \
               --arg assertion "$jwt" \
@@ -142,41 +145,50 @@ jobs:
               '{grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: $assertion,
                 federation_rule_id: $rule, organization_id: $org,
                 service_account_id: $sa, workspace_id: $ws}' \
-            | curl -sS https://api.anthropic.com/v1/oauth/token \
+            | curl -fsS https://api.anthropic.com/v1/oauth/token \
                 -H "content-type: application/json" --data @- \
-            | jq -er '.access_token // error(tojson)')
+            | jq -er '.access_token') \
+            || { echo "The Anthropic token exchange failed. Check the ANTHROPIC_* variables and the federation rule." >&2; exit 1; }
           echo "::add-mask::$access"
           echo "ANTHROPIC_AUTH_TOKEN=$access" >> "$GITHUB_ENV"
 
-      - name: Run selected evals
+      # Each CLI gets only its own credential, in its own step. The Claude step never sees the
+      # OpenAI key, and the Codex step never sees the Anthropic token.
+      - name: Run Claude Code evals
+        if: inputs.provider != 'codex'
         env:
-          EVAL_PROVIDER: ${{ inputs.provider || 'both' }}
           EVAL_SUITES: ${{ needs.select.outputs.suites }}
           EVAL_RUNS: ${{ inputs.runs || 3 }}
           EVAL_MODEL: ${{ inputs.model }}
           CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
           CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+        run: |
+          set -euo pipefail
+          mapfile -t suites < <(jq -r '.[]' <<<"$EVAL_SUITES")
+          for suite in "${suites[@]}"; do
+            args=("$suite" --provider claude --runs "$EVAL_RUNS" --configs "with_skill,baseline")
+            if [[ -n "$EVAL_MODEL" ]]; then args+=(--model "$EVAL_MODEL"); fi
+            node .github/evals/run.mjs "${args[@]}"
+          done
+
+      - name: Run Codex evals
+        if: inputs.provider != 'claude'
+        env:
+          EVAL_SUITES: ${{ needs.select.outputs.suites }}
+          EVAL_RUNS: ${{ inputs.runs || 3 }}
+          EVAL_MODEL: ${{ inputs.model }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           set -euo pipefail
-
-          providers=("$EVAL_PROVIDER")
-          if [[ "$EVAL_PROVIDER" == "both" ]]; then providers=(claude codex); fi
-          mapfile -t suites < <(jq -r '.[]' <<<"$EVAL_SUITES")
-
-          if [[ " ${providers[*]} " == *" codex "* && -z "$OPENAI_API_KEY" ]]; then
+          # GITHUB_ENV exports the Anthropic token to every later step, so drop it here.
+          unset ANTHROPIC_AUTH_TOKEN
+          if [[ -z "$OPENAI_API_KEY" ]]; then
             echo "Set the OPENAI_API_KEY Actions secret to run Codex evals." >&2
             exit 1
           fi
-
-          for provider in "${providers[@]}"; do
-            if [[ "$provider" == "claude" && -z "${ANTHROPIC_AUTH_TOKEN:-}" ]]; then
-              echo "The Anthropic token step did not run. Check the ANTHROPIC_* repository variables." >&2
-              exit 1
-            fi
-            for suite in "${suites[@]}"; do
-              args=("$suite" --provider "$provider" --runs "$EVAL_RUNS" --configs "with_skill,baseline")
-              if [[ -n "$EVAL_MODEL" ]]; then args+=(--model "$EVAL_MODEL"); fi
-              node .github/evals/run.mjs "${args[@]}"
-            done
+          mapfile -t suites < <(jq -r '.[]' <<<"$EVAL_SUITES")
+          for suite in "${suites[@]}"; do
+            args=("$suite" --provider codex --runs "$EVAL_RUNS" --configs "with_skill,baseline")
+            if [[ -n "$EVAL_MODEL" ]]; then args+=(--model "$EVAL_MODEL"); fi
+            node .github/evals/run.mjs "${args[@]}"
           done
