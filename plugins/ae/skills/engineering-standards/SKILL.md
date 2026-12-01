@@ -49,7 +49,7 @@ The project's own conventions, config and linters win where they disagree with t
 - An error MUST NOT be silently swallowed. Handle it, log it with context, or let it propagate to a layer that does.
 - Error messages state exactly what failed and why, in plain language. They MUST NOT carry PII or PHI; reference a record by a non-sensitive identifier instead.
 - Service and API operations SHOULD be idempotent and safely retryable wherever the operation allows. Retries SHOULD use backoff.
-- Log at boundaries and at each failure point of a multi-step process, so a failure's location is visible from the logs alone. Logs MUST NOT contain secrets, PII, or PHI.
+- Log at boundaries, and at each step of a multi-step process that handles a failure, so a failure's location is visible from the logs alone. A step that re-raises the error logs nothing, so each failure is logged once, where it is handled. Logs MUST NOT contain secrets, PII, or PHI.
 
 ## Commits
 
