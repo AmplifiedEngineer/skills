@@ -63,6 +63,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
           STATUS_TOKEN: ${{ github.token }}
+          GH_DEBUG: api
         run: bash .github/scripts/sync-release-pr.sh "$PR_NUMBER"
 
   # Runs after the release job so the tag it may create is visible when the versions are computed.
