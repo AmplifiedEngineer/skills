@@ -50,9 +50,11 @@ jobs:
       - name: Sync the version on the pull request
         run: bash .github/scripts/sync-release-pr.sh "$PR_NUMBER"
 
+  # Runs after the release job so the tag it may create is visible when the versions are computed.
   resync:
     name: resync
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: release
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

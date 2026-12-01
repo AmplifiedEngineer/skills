@@ -16,6 +16,7 @@ readonly CHECK_WORKFLOW="check.yml"
 readonly COMMIT_NAME="github-actions[bot]"
 readonly COMMIT_EMAIL="41898282+github-actions[bot]@users.noreply.github.com"
 readonly STATUS_DESCRIPTION_LIMIT=140
+readonly MANIFEST_FILES=(plugins/ae/plugin.json plugins/ae/.claude-plugin/plugin.json)
 
 scratch="$(mktemp -d)"
 head_dir="${scratch}/head"
@@ -50,6 +51,35 @@ if [[ "$(git rev-parse "${fetched_ref}")" != "${head_sha}" ]]; then
 fi
 
 git worktree add --quiet --detach "${head_dir}" "${head_sha}"
+git fetch --no-tags --quiet origin main
+
+# Brings main into the branch so the version is computed against the current manifests. Only the
+# manifests may conflict. The branch side wins there, and the version step sets them next.
+update_from_main() {
+  local -a identity=(-c user.name="${COMMIT_NAME}" -c user.email="${COMMIT_EMAIL}")
+  if git -C "${head_dir}" "${identity[@]}" merge --quiet --no-edit origin/main; then
+    return 0
+  fi
+  local file
+  while IFS= read -r file; do
+    case " ${MANIFEST_FILES[*]} " in
+      *" ${file} "*) ;;
+      *)
+        git -C "${head_dir}" merge --abort
+        echo "::error::Pull request ${PR_NUMBER} conflicts with main in ${file}. Merge main into the branch by hand."
+        exit 1
+        ;;
+    esac
+  done < <(git -C "${head_dir}" diff --name-only --diff-filter=U)
+  git -C "${head_dir}" checkout --quiet --ours -- "${MANIFEST_FILES[@]}"
+  git -C "${head_dir}" add -- "${MANIFEST_FILES[@]}"
+  git -C "${head_dir}" "${identity[@]}" commit --quiet --no-edit
+}
+
+if [[ "${mode}" == "sync" ]] && ! git -C "${head_dir}" merge-base --is-ancestor origin/main HEAD; then
+  update_from_main
+fi
+
 gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" --jq '.[].filename' >"${changed_file}"
 git for-each-ref --format='%(refname)' refs/tags >"${tags_file}"
 
