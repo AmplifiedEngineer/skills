@@ -30,6 +30,11 @@ on:
         description: Optional model override supported by the selected CLI
         type: string
         required: false
+      max_minutes:
+        description: Wall-clock budget for all suites in this job. Keep it below the 360-minute job limit.
+        type: number
+        default: 300
+        required: true
 
 permissions: {}
 
@@ -151,8 +156,10 @@ jobs:
         with:
           node-version: 26
 
+      # The budget starts here, so the suites share one wall-clock limit for the whole job.
       - name: Install agent CLIs
         run: |
+          echo "EVAL_JOB_START=$(date +%s)" >> "$GITHUB_ENV"
           npm install --global "@anthropic-ai/claude-code@2.1.312"
           # npm install --global "@openai/codex@0.172.0"
 
@@ -198,19 +205,26 @@ jobs:
 
       # Each CLI gets only its own credential, in its own step. The Claude step never sees the
       # OpenAI key, and the Codex step never sees the Anthropic token.
+      # Each suite gets the minutes left in the job budget. A suite that starts with none left fails the job.
       - name: Run Claude Code evals
         if: inputs.provider != 'codex'
         env:
           EVAL_SUITES: ${{ needs.select.outputs.suites }}
           EVAL_RUNS: ${{ inputs.runs || 3 }}
           EVAL_MODEL: ${{ inputs.model }}
+          EVAL_MAX_MINUTES: ${{ inputs.max_minutes }}
           CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
           CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
         run: |
           set -euo pipefail
           mapfile -t suites < <(jq -r '.[]' <<<"$EVAL_SUITES")
           for suite in "${suites[@]}"; do
-            args=("$suite" --provider claude --runs "$EVAL_RUNS" --configs "with_skill,baseline")
+            left=$(( EVAL_MAX_MINUTES - ($(date +%s) - EVAL_JOB_START) / 60 ))
+            if (( left < 1 )); then
+              echo "::error::The $EVAL_MAX_MINUTES-minute budget ran out before $suite." >&2
+              exit 1
+            fi
+            args=("$suite" --provider claude --runs "$EVAL_RUNS" --configs "with_skill,baseline" --max-minutes "$left")
             if [[ -n "$EVAL_MODEL" ]]; then args+=(--model "$EVAL_MODEL"); fi
             node .github/evals/run.mjs "${args[@]}"
           done
@@ -234,7 +248,12 @@ jobs:
       #     fi
       #     mapfile -t suites < <(jq -r '.[]' <<<"$EVAL_SUITES")
       #     for suite in "${suites[@]}"; do
-      #       args=("$suite" --provider codex --runs "$EVAL_RUNS" --configs "with_skill,baseline")
+      #       left=$(( EVAL_MAX_MINUTES - ($(date +%s) - EVAL_JOB_START) / 60 ))
+      #       if (( left < 1 )); then
+      #         echo "::error::The $EVAL_MAX_MINUTES-minute budget ran out before $suite." >&2
+      #         exit 1
+      #       fi
+      #       args=("$suite" --provider codex --runs "$EVAL_RUNS" --configs "with_skill,baseline" --max-minutes "$left")
       #       if [[ -n "$EVAL_MODEL" ]]; then args+=(--model "$EVAL_MODEL"); fi
       #       node .github/evals/run.mjs "${args[@]}"
       #     done
