@@ -21,7 +21,6 @@ Formatter, lints, dependency checks and the CI steps that run them. A lint marke
    ```toml
    [workspace.lints.clippy]
    pedantic = { level = "warn", priority = -1 }
-   missing_errors_doc = "allow"
    unwrap_used = "warn"
    ```
 
