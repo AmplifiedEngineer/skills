@@ -180,7 +180,8 @@ jobs:
                 federation_rule_id: $rule, organization_id: $org,
                 service_account_id: $sa, workspace_id: $ws}' \
             | curl -fsS https://api.anthropic.com/v1/oauth/token \
-                -H "content-type: application/json" --data @- \
+                -H "content-type: application/json" \
+                -H "anthropic-beta: oauth-2025-04-20,oidc-federation-2026-04-01" --data @- \
             | jq -er '.access_token') \
             || { echo "The Anthropic token exchange failed. Check the ANTHROPIC_* variables and the federation rule." >&2; exit 1; }
           echo "::add-mask::$access"
