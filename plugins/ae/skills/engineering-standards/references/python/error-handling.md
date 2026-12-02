@@ -107,7 +107,7 @@ How to raise, catch, chain and log errors. A Ruff rule named here needs its grou
 14. **Log a caught exception with `logger.exception(...)`** inside the `except` block. It adds the traceback.
     Check: `TRY400` for `logger.error` inside an `except` block, `G201` for `error(..., exc_info=True)`.
 
-15. **Log or raise, not both.** Log where you handle the error. Code that re-raises does not log, or the same failure shows up once per layer.
+15. **Log or raise, not both.** Log a failure once, where it is handled: at a boundary, or at a step of a multi-step process that catches the error and does not re-raise it. Code that re-raises does not log, or the same failure shows up once per layer. This matches the base rule in engineering-standards.
 
 16. **A library adds no handlers and sets no levels.** It may attach `logging.NullHandler()` to its top logger. The application configures logging once, at start, with `logging.config.dictConfig` and `"disable_existing_loggers": False`.
     Why: handlers and levels belong to the application. A library handler duplicates or hides the application's output.
