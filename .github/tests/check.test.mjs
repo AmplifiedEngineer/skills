@@ -112,6 +112,7 @@ const EXPECTED_CASE_IDS = [
   28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49,
   50, 51, 52, 53, 54, 55, 56, 57, 60, 61, 62, 63, 64, 65, 66, 67, 69, 70, 71, 73, 75, 76,
   86, 87, 94, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 112, 113, 114, 115, 116,
+  117, 118,
 ];
 
 const registeredIds = [];
@@ -320,12 +321,6 @@ const brokenLinkRows = [
     text: "[x](references/missing.md#section)",
     reportedAs: "references/missing.md",
   },
-  {
-    id: 69,
-    file: PLAN_SKILL,
-    text: `${FENCE}\n[x](references/missing.md)\n${FENCE}`,
-    reportedAs: "references/missing.md",
-  },
 ];
 
 for (const row of brokenLinkRows) {
@@ -336,6 +331,13 @@ for (const row of brokenLinkRows) {
     lines: [fail(3, row.file, `${BROKEN_LINK} ${row.reportedAs}`)],
   });
 }
+
+defineCase({
+  id: 69,
+  fault: "a broken link inside a fenced code block in plan SKILL.md is not flagged",
+  apply: (copy) => copy.append(PLAN_SKILL, `${FENCE}\n[x](references/missing.md)\n${FENCE}`),
+  lines: [],
+});
 
 const oldNameRows = [
   { id: 13, file: IMPLEMENT_README, text: OLD_NAME_TEXT, reportedAs: OLD_NAME_TEXT },
@@ -475,6 +477,25 @@ defineCase({
   fault: "a link pattern inside inline code in review SKILL.md",
   apply: (copy) => copy.append(REVIEW_SKILL, "\n`def first[T](items: list[T]) -> T:`\n"),
   lines: [],
+});
+
+defineCase({
+  id: 117,
+  fault: "a link and a backticked path inside a fenced code block in review SKILL.md",
+  apply: (copy) =>
+    copy.append(REVIEW_SKILL, "\n```md\n[x](references/missing.md)\n`references/missing.md`\n```\n"),
+  lines: [],
+});
+
+defineCase({
+  id: 118,
+  fault: "a fenced block with a broken link, then a broken link outside it in review SKILL.md",
+  apply: (copy) =>
+    copy.append(
+      REVIEW_SKILL,
+      "\n```md\n[x](references/fenced.md)\n```\n[x](references/missing.md)\n",
+    ),
+  lines: [fail(3, REVIEW_SKILL, `${BROKEN_LINK} references/missing.md`)],
 });
 
 defineCase({
