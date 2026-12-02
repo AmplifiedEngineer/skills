@@ -170,7 +170,7 @@ jobs:
             "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" | jq -er '.value') \
             || { echo "Could not mint the GitHub OIDC token." >&2; exit 1; }
           echo "::add-mask::$jwt"
-          access=$(jq -n \
+          body=$(jq -n \
               --arg assertion "$jwt" \
               --arg rule "$FEDERATION_RULE_ID" \
               --arg org "$ORGANIZATION_ID" \
@@ -178,12 +178,20 @@ jobs:
               --arg ws "$WORKSPACE_ID" \
               '{grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: $assertion,
                 federation_rule_id: $rule, organization_id: $org,
-                service_account_id: $sa, workspace_id: $ws}' \
-            | curl -fsS https://api.anthropic.com/v1/oauth/token \
-                -H "content-type: application/json" \
-                -H "anthropic-beta: oauth-2025-04-20,oidc-federation-2026-04-01" --data @- \
-            | jq -er '.access_token') \
-            || { echo "The Anthropic token exchange failed. Check the ANTHROPIC_* variables and the federation rule." >&2; exit 1; }
+                service_account_id: $sa, workspace_id: $ws}')
+          status=$(curl -sS -o "$RUNNER_TEMP/exchange.json" -w '%{http_code}' \
+              https://api.anthropic.com/v1/oauth/token \
+              -H "content-type: application/json" \
+              -H "anthropic-beta: oauth-2025-04-20,oidc-federation-2026-04-01" \
+              --data "$body") || status=000
+          if [[ "$status" != "200" ]]; then
+            echo "Token exchange returned HTTP $status. Response, with tokens redacted:" >&2
+            sed -E 's/(sk-ant-[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_.-]+)/[redacted]/g' "$RUNNER_TEMP/exchange.json" >&2
+            echo "" >&2
+            echo "The Anthropic token exchange failed. Check the ANTHROPIC_* variables and the federation rule." >&2
+            exit 1
+          fi
+          access=$(jq -er '.access_token' "$RUNNER_TEMP/exchange.json")
           echo "::add-mask::$access"
           echo "ANTHROPIC_AUTH_TOKEN=$access" >> "$GITHUB_ENV"
 
