@@ -21,6 +21,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -57,6 +58,8 @@ const RUN_TIMEOUT_MS = 20 * 60 * 1000;
 const GRADE_TIMEOUT_MS = 3 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
 const DEFAULT_MAX_MINUTES = 120;
+const EXIT_OK = 0;
+const EXIT_HALTED = 1;
 const MAX_BUFFER_BYTES = 64 * 1024 * 1024;
 const SEVERITY_BLOCKING = "blocking";
 /** Credentials that check commands and the Codex process must not inherit. */
@@ -462,6 +465,19 @@ function remainingMs() {
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
+/** Stops the run when a failed call reports the usage cap. Checks the message, stderr and limit text. */
+function noteQuotaFailure(error) {
+  const text = `${error.message ?? ""}\n${error.stderr ?? ""}\n${error.limit ?? ""}`;
+  if (isQuotaLimit(text)) halt.reason = String(error.message ?? error).slice(0, 300);
+}
+
+/** Prints why the run stopped early. Returns the exit status: EXIT_HALTED after a halt, EXIT_OK otherwise. */
+function reportHalt(skipped) {
+  if (!halt.reason) return EXIT_OK;
+  console.error(`Stopped early: ${halt.reason}. ${skipped} run(s) not started.`);
+  return EXIT_HALTED;
+}
+
 /** True for a burst limit (429, overloaded) that a short wait can clear. */
 function isLimitText(text) {
   return RATE_LIMIT.test(text ?? "") || QUOTA_LIMIT.test(text ?? "");
@@ -487,11 +503,11 @@ function limitOfError(error) {
 /**
  * A burst of reviewers can hit the rate limit. Wait with exponential backoff and jitter, never
  * less than the retry-after the API gave, then slow the pace of later runs. A call is retried only
- * when it reports a burst limit, and at most RETRY_LIMIT times with waits capped at RETRY_MAX_MS.
+ * when it reports a burst limit. It makes at most RETRY_LIMIT attempts, with waits capped at RETRY_MAX_MS.
  * A usage cap is never retried. It stops the whole run through halt. A crash or timeout with no
  * limit text is never retried.
  */
-async function withRetry(attempt) {
+async function withRetry(attempt, wait = sleep) {
   for (let tries = 1; ; tries++) {
     let failure;
     let limit;
@@ -502,7 +518,7 @@ async function withRetry(attempt) {
         if (pace.gapMs > 0) pace.gapMs = Math.max(RUN_GAP_MS, Math.round(pace.gapMs * GAP_SHRINK));
         return reply;
       }
-      failure = new Error(`limit reached: ${limit.slice(-400)}`);
+      failure = Object.assign(new Error(`limit reached: ${limit.slice(-400)}`), { limit });
     } catch (error) {
       failure = error;
       limit = limitOfError(error);
@@ -517,7 +533,7 @@ async function withRetry(attempt) {
     }
     pace.gapMs = Math.min(pace.gapMs * 2, GAP_MAX_MS);
     console.error(`rate limited, retry ${tries} in ${Math.round(waitMs / SECOND_MS)} s`);
-    await sleep(waitMs);
+    await wait(waitMs);
   }
 }
 
@@ -611,10 +627,16 @@ async function runOne(job, skill, agent, out, provider) {
   };
   try {
     const reply = await review(testCase, skill, config, agent, cwd, provider);
+    Object.assign(row, {
+      seconds: Math.round(reply.wall_ms / 1000),
+      cost_usd: reply.total_cost_usd ?? null,
+      turns: reply.num_turns ?? null,
+    });
     writeFileSync(join(dir, "report.md"), reply.result ?? "");
     if (HANDLING_SKILLS.has(skill)) {
       const documents = changedDocs(testCase, cwd);
       const output = [reply.result ?? "", documents].filter(Boolean).join("\n\n");
+      if (!canStartRun()) throw new Error("not graded: the run stopped at a limit");
       const grading = await gradeHandling(testCase, output, provider, out);
       writeFileSync(join(dir, "grading.json"), JSON.stringify(grading, null, 2));
       const checks = await runChecks(testCase, cwd);
@@ -635,6 +657,7 @@ async function runOne(job, skill, agent, out, provider) {
       console.error(`done ${row.case} ${row.config} run ${row.run}`);
       return row;
     }
+    if (!canStartRun()) throw new Error("not graded: the run stopped at a limit");
     const grading = await grade(testCase, reply.result ?? "", provider, out);
     writeFileSync(join(dir, "grading.json"), JSON.stringify(grading, null, 2));
     const found = new Set(grading.expected.filter((e) => e.found).map((e) => e.id));
@@ -658,8 +681,7 @@ async function runOne(job, skill, agent, out, provider) {
     });
   } catch (error) {
     row.error = String(error.message ?? error);
-    const quotaText = `${error.message ?? ""}\n${error.stderr ?? ""}\n${error.limit ?? ""}`;
-    if (isQuotaLimit(quotaText)) halt.reason = row.error.slice(0, 300);
+    noteQuotaFailure(error);
   }
   writeFileSync(join(dir, "meta.json"), JSON.stringify(row, null, 2));
   console.error(`done ${row.case} ${row.config} run ${row.run}${row.error ? " (failed)" : ""}`);
@@ -674,7 +696,7 @@ async function pool(jobs, worker, parallel) {
       const job = jobs[next++];
       const row = await worker(job);
       results.push(row);
-      if (next < jobs.length) await sleep(pace.gapMs);
+      if (next < jobs.length && canStartRun()) await sleep(Math.min(pace.gapMs, remainingMs()));
     }
   });
   await Promise.all(lanes);
@@ -785,18 +807,30 @@ async function main() {
     reviewerEffort: values["reviewer-effort"],
   };
   const rows = await pool(jobs, (job) => runOne(job, skill, agent, out, values.provider), parallel);
-  writeFileSync(join(out, "summary.json"), JSON.stringify(rows, null, 2));
+  // A call killed at the deadline leaves an error row, so an error row past the deadline means the limit cut the run.
+  if (rows.some((row) => row.error) && Date.now() >= budget.deadline) haltAtTimeLimit();
+  const skipped = jobs.length - rows.length;
+  writeFileSync(join(out, "summary.json"), JSON.stringify({ halt: halt.reason || null, skipped, rows }, null, 2));
   printSummary(rows);
-  if (halt.reason) {
-    const skipped = jobs.length - rows.length;
-    console.error(`Stopped early: ${halt.reason}. ${skipped} run(s) not started.`);
-    process.exitCode = 1;
-  }
+  process.exitCode = reportHalt(skipped);
 }
 
-export { budget, canStartRun, halt, isLimitText, isQuotaLimit, pool, withRetry };
+export {
+  budget,
+  canStartRun,
+  halt,
+  isLimitText,
+  isQuotaLimit,
+  noteQuotaFailure,
+  pool,
+  remainingMs,
+  reportHalt,
+  RETRY_LIMIT,
+  withRetry,
+  EXIT_HALTED,
+};
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((error) => {
     console.error(error.message ?? error);
     process.exit(1);
