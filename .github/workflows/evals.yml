@@ -6,9 +6,8 @@ on:
   workflow_dispatch:
     inputs:
       suite:
-        description: Suite to run, or changed for the suites whose files differ from base
-        type: choice
-        options: [changed, plan, implement, review]
+        description: Skill to evaluate, all for every skill, or changed for the skills whose files differ from base
+        type: string
         default: changed
         required: true
       base:
@@ -58,23 +57,52 @@ jobs:
           EVAL_BASE: ${{ inputs.base }}
         run: |
           set -euo pipefail
-          all_suites=(plan implement review)
+          available=()
+          for dir in plugins/ae/skills/*/; do
+            name=$(basename "$dir")
+            if [[ -f "$dir/SKILL.md" ]]; then available+=("$name"); fi
+          done
+          if [[ ${#available[@]} -eq 0 ]]; then
+            echo "No skills found under plugins/ae/skills." >&2
+            exit 1
+          fi
+          echo "Skills under plugins/ae/skills: ${available[*]}"
+
           suites=()
-          if [[ "$EVAL_SUITE" != "changed" ]]; then
+          if [[ "$EVAL_SUITE" == "all" ]]; then
+            suites=("${available[@]}")
+          elif [[ "$EVAL_SUITE" != "changed" ]]; then
+            found=0
+            for name in "${available[@]}"; do
+              if [[ "$name" == "$EVAL_SUITE" ]]; then found=1; fi
+            done
+            if [[ "$found" -eq 0 ]]; then
+              echo "Unknown skill: $EVAL_SUITE. Available skills: ${available[*]}" >&2
+              exit 1
+            fi
             suites=("$EVAL_SUITE")
           else
             git fetch --no-tags origin "+refs/heads/$EVAL_BASE:refs/remotes/origin/$EVAL_BASE"
             changed=$(git diff --name-only "origin/$EVAL_BASE...HEAD")
             if grep -qE '^\.github/(evals/run\.mjs|workflows/evals\.yml)$' <<<"$changed"; then
-              suites=("${all_suites[@]}")
+              suites=("${available[@]}")
             else
-              for suite in "${all_suites[@]}"; do
+              for suite in "${available[@]}"; do
                 if grep -qE "^(plugins/ae/skills/$suite/|\.github/evals/$suite/)" <<<"$changed"; then
                   suites+=("$suite")
                 fi
               done
             fi
           fi
+          missing=()
+          for suite in "${suites[@]}"; do
+            if ! compgen -G ".github/evals/$suite/cases/*.json" > /dev/null; then missing+=("$suite"); fi
+          done
+          if [[ ${#missing[@]} -gt 0 ]]; then
+            echo "No eval cases for: ${missing[*]}. Add .github/evals/<skill>/cases/*.json for each one." >&2
+            exit 1
+          fi
+
           if [[ ${#suites[@]} -eq 0 ]]; then
             json="[]"
           else
@@ -126,10 +154,10 @@ jobs:
       - name: Exchange the GitHub OIDC token for an Anthropic access token
         if: inputs.provider != 'codex'
         env:
-          FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
-          ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
-          SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
-          WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
+          FEDERATION_RULE_ID: ${{ secrets.ANTHROPIC_FEDERATION_RULE_ID }}
+          ORGANIZATION_ID: ${{ secrets.ANTHROPIC_ORGANIZATION_ID }}
+          SERVICE_ACCOUNT_ID: ${{ secrets.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
         run: |
           set -euo pipefail
           jwt=$(curl -fsS -H "authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
