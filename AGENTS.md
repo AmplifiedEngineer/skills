@@ -1,6 +1,6 @@
 # Agent instructions
 
-This repository is a plugin that ships these Agent Skills for Claude Code and Codex.
+This repository is a plugin that ships the Agent Skills listed under Layout for Claude Code and Codex.
 
 ## Layout
 
@@ -22,13 +22,17 @@ Do not put development files inside `plugins/ae/`. The smoke test fails if an in
 
 - `plugins/ae/skills/plan`: user-facing. Discovery, design, reviews and handover.
 - `plugins/ae/skills/implement`: user-facing. Scoped code changes and verification.
-- `plugins/ae/skills/research`: user-facing. Finds project information and answers with sources. The plan and implement skills also call it.
+- `plugins/ae/skills/research`: user-facing. Finds project information and answers with sources. The plan, implement and review skills also call it.
 - `plugins/ae/skills/review`: user-facing. Reviews a pull request, a branch or a diff and reports checked findings.
 - `plugins/ae/skills/commit`: user-facing. Commits finished work with a conventional message and pushes the branch, with plain git.
-- `plugins/ae/skills/pull-request`: user-facing. Opens a draft pull request, with plain git and gh. Both load the writing-style and engineering-standards skills.
+- `plugins/ae/skills/pull-request`: user-facing. Opens a draft pull request, with plain git and gh. It loads the writing-style and engineering-standards skills.
 - `plugins/ae/skills/audit`: user-facing. A read-only, four-phase whole-repo audit with `file:line` citations. It pins `model: opus` and `effort: high`.
-- `plugins/ae/skills/writing-style`: loaded by other skills and by the agent, not called by users. The plain, simple-English rules for any prose a person will read. The commit, pull-request, plan, implement, research, review and audit skills load it.
-- `plugins/ae/skills/engineering-standards`: loaded by other skills and by the agent, not called by users. Guard rails for code design, commits, PRs, testing and deployment. The commit, implement, pull-request and review skills load it.
+- `plugins/ae/skills/pr-comments`: user-facing. Works through unresolved review comments on a pull request with gh, and posts replies only after approval.
+- `plugins/ae/skills/debug`: user-facing. Finds the root cause of a bug before any fix, then makes the small fix or points to the plan skill for a bigger change.
+- `plugins/ae/skills/fix`: user-facing. Fixes one small, well-understood bug with a failing test first. It stops and points to the plan skill when the fix grows.
+- `plugins/ae/skills/handoff`: user-facing. Saves a session handoff to `.ae/handoff.md` with facts from git, or loads it and compares it with the repo.
+- `plugins/ae/skills/writing-style`: loaded by other skills and by the agent, not called by users. The plain, simple-English rules for any prose a person will read. The commit, fix, plan, implement, pull-request, research, review, audit, debug, handoff and pr-comments skills load it.
+- `plugins/ae/skills/engineering-standards`: loaded by other skills and by the agent, not called by users. Guard rails for code design, commits, PRs, testing and deployment. The commit, debug, fix, handoff, implement, pull-request and review skills follow it.
 
 The document storage contract is [plugins/ae/skills/plan/references/document-storage.md](plugins/ae/skills/plan/references/document-storage.md).
 
@@ -48,13 +52,26 @@ Run these from the repository root. They need Node 26; the tests also need `git`
 
 Evals live in `.github/evals/`. Run one with `node .github/evals/run.mjs <skill> [--provider claude|codex] [--case <id>] [--runs <n>] [--model <name>] [--effort <level>] [--configs with_skill,baseline]`. The selected CLI runs each case with and without the skill, and that same host grades the report against the expected findings or situations. The default provider is `claude`; Codex uses its CLI default model unless `--model` is supplied, and ignores user configuration to isolate personal plugins and settings. `--effort` sets the run's effort: `--effort` for Claude Code, `model_reasoning_effort` for Codex. The grader keeps its own fixed model and effort, so a comparison changes only the agent under test. Results go to `.ae/evals/<provider>/`, which is gitignored. Pass `--out` to keep each model and effort in its own folder.
 
-Before opening any pull request, run every available eval suite for both `claude` and `codex`, with the default three runs and both `with_skill` and `baseline` configurations. The available suites are `plan`, `implement` and `review`. Review the tables, confirm the `with_skill` runs meet the expected findings or handlings, and confirm every fixture check passes. Investigate and fix failures, then rerun the affected suite for both providers before opening the pull request. The `audit`, `commit`, `engineering-standards`, `pull-request`, `research` and `writing-style` skills do not have eval suites yet.
+Before opening any pull request, run every available eval suite for both `claude` and `codex`, with the default three runs and both `with_skill` and `baseline` configurations. The available suites are `plan`, `implement` and `review`. Review the tables, confirm the `with_skill` runs meet the expected findings or handlings, and confirm every fixture check passes. Investigate and fix failures, then rerun the affected suite for both providers before opening the pull request. The `audit`, `commit`, `debug`, `engineering-standards`, `fix`, `handoff`, `pull-request`, `pr-comments`, `research` and `writing-style` skills do not have eval suites yet.
 
 Every eval run calls a model and costs money. The `.github/workflows/evals.yml` workflow runs automatically on pull requests targeting `main` only when a file under `plugins/ae/skills/` changes. It does not run again on the merge push, avoiding duplicate model usage. It also supports manual `workflow_dispatch`, with selectable provider, suite and run count. The workflow uses the `CLAUDE_CODE_OAUTH_TOKEN` secret for Claude Code and `CODEX_AUTH_JSON_B64` for Codex ChatGPT sign-in. Both are organization secrets limited to the repositories that need them, so any workflow in those repositories can read them. Only people you trust with them may have write access, because a pull request can change the workflow and the runner. Runs from forks get no secrets. The job blocks all network traffic except a short allowlist, scrubs credentials from the agent's subprocesses and deletes the Codex login file when it ends. Claude Pro/Max users can create the OAuth token with `claude setup-token`. To use a Codex subscription, sign in with `codex login`, securely base64-encode the CLI auth cache at `~/.codex/auth.json`, and store it as `CODEX_AUTH_JSON_B64`. The auth cache contains access tokens and must be handled like a password. Run the required suites locally before opening a pull request, and include results for both providers in the pull request description. In Codex runs, the runner copies the repository's skills into the isolated case workspace for the `with_skill` configuration. The `baseline` configuration does not receive those copied skills.
 
 A case is a JSON file under `.github/evals/<skill>/cases/` with `id`, `repo`, `ref`, `commit`, `prompt` and `expected` findings. Each expected finding has an `id`, a `severity` (`blocking` or `minor`) and a `text`.
 
 The `plan` and `implement` evals work on a small fixture project in `.github/evals/fixtures/`. A case names the `fixture`, may seed `files` (for example an approved plan), gives the `prompt`, and lists `expected` situations. Each situation has an `id`, a `text` and a `want` list of acceptable handlings: `asked`, `decided_with_evidence`, `assumed`, `missing`, `filled_and_reported`, `filled_not_reported`, `not_done` or `proceeded`. A grader model picks one handling per situation. `checks` are shell commands run in the fixture copy after the run, such as `node --test`. The plan cases measure whether the plan skill asks about decisions the repository cannot settle. The implement cases measure whether it fills small gaps and reports them, and stops on a real block.
+
+## Models and effort
+
+A user-facing skill pins `model` and `effort` in its frontmatter, sized to its work, except research: it is user-facing but pins nothing, because the plan and implement skills load it. Claude Code applies `model` only when a user runs the skill by name, and applies `effort` until the end of the turn. Codex ignores both. Skills that other skills load (writing-style, engineering-standards, research) pin nothing, because a pin would change the caller's turn.
+
+| Skill | Model | Effort | Why |
+|---|---|---|---|
+| plan | opus | high | Design with many trade-offs and no open decisions left. |
+| implement | sonnet | high | Writes and verifies code. |
+| review | sonnet | high | Checked findings on a diff. |
+| commit, pull-request | haiku | high | Turns a diff or git facts into short text. |
+
+Change a pin only with evidence. For plan, implement and review, compare configurations with the eval runner's `--model` flag before and after. The commit and pull-request skills have no eval suite, so change their pins only after a recorded failure in real use.
 
 ## Releases
 

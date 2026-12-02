@@ -20,7 +20,7 @@ const ROOT_LICENSE = "LICENSE";
 const PLUGIN_LICENSE = "plugins/ae/LICENSE";
 const SKILLS_DIR = "plugins/ae/skills";
 const SKILLS_GLOB = "plugins/ae/skills/**/*.md";
-const SKILL_NAMES = ["plan", "implement", "research", "review", "commit", "pull-request", "audit", "writing-style", "engineering-standards"];
+const SKILL_NAMES = ["plan", "implement", "research", "review", "commit", "pull-request", "audit", "pr-comments", "debug", "fix", "handoff", "writing-style", "engineering-standards"];
 const SKILL_FILE = "SKILL.md";
 const OLD_NAME_PATTERN =
   /engineering[ -](architect|implementation|context)|\b(planner|implementer|researcher)\b/gi;
@@ -100,6 +100,8 @@ const MD_LINK_PATTERN = /\]\([^)]*\)/g;
 const MD_LINK_OPEN = "](";
 const BACKTICK_PATTERN = /`[^`]*`/g;
 const BACKTICK = "`";
+// A fence opens or closes a fenced code block, with or without indentation (for example inside a list).
+const FENCE_PATTERN = /^\s*(```|~~~)/;
 const MAILTO_PREFIX = "mailto:";
 const URL_MARKER = "://";
 const ANGLE_OPEN = "<";
@@ -237,9 +239,21 @@ function checkManifests() {
   return out;
 }
 
+// Blanks the lines inside fenced code blocks, which are code and not links.
+function outsideFences(lines) {
+  let inFence = false;
+  return lines.map((line) => {
+    if (FENCE_PATTERN.test(line)) {
+      inFence = !inFence;
+      return "";
+    }
+    return inFence ? "" : line;
+  });
+}
+
 // Link targets of a Markdown file, then backticked paths, each cut at the first fragment mark.
 function linkTargets(text) {
-  const lines = text.split("\n");
+  const lines = outsideFences(text.split("\n"));
   const collect = (kind, pattern, strip, source = lines) =>
     source.flatMap((line) =>
       (line.match(pattern) ?? []).map((match) => {

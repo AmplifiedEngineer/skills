@@ -22,7 +22,6 @@ jobs:
       group: release-verify-${{ github.event.pull_request.number }}
       cancel-in-progress: true
     env:
-      GH_TOKEN: ${{ github.token }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
     steps:
       - name: Harden runner
@@ -35,12 +34,25 @@ jobs:
             nodejs.org:443
             objects.githubusercontent.com:443
 
+      # Same-repo runs push as the igorjs app, so its commits show as igorjs[bot]. Forks have no
+      # secrets, so their runs keep the workflow token.
+      - name: Mint the igorjs app token
+        id: app
+        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.BOT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+          owner: AmplifiedEngineer
+          repositories: skills
+
       - name: Check out the default branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           fetch-depth: 0
           fetch-tags: true
+          token: ${{ steps.app.outputs.token || github.token }}
 
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -48,6 +60,8 @@ jobs:
           node-version: 26
 
       - name: Sync the version on the pull request
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
         run: bash .github/scripts/sync-release-pr.sh "$PR_NUMBER"
 
   # Runs after the release job so the tag it may create is visible when the versions are computed.
@@ -66,7 +80,6 @@ jobs:
       group: release-resync
       cancel-in-progress: true
     env:
-      GH_TOKEN: ${{ github.token }}
       PR_LIST_LIMIT: 200
     steps:
       - name: Harden runner
@@ -79,12 +92,25 @@ jobs:
             nodejs.org:443
             objects.githubusercontent.com:443
 
+      # Same-repo runs push as the igorjs app, so its commits show as igorjs[bot]. Forks have no
+      # secrets, so their runs keep the workflow token.
+      - name: Mint the igorjs app token
+        id: app
+        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.BOT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+          owner: AmplifiedEngineer
+          repositories: skills
+
       - name: Check out the default branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           fetch-depth: 0
           fetch-tags: true
+          token: ${{ steps.app.outputs.token || github.token }}
 
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -93,6 +119,8 @@ jobs:
 
       # Forks are skipped: their pull requests get no write token, so their authors set the version.
       - name: Sync every open pull request into main
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
         run: |
           failed=0
           while read -r number; do
