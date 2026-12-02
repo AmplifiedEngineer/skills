@@ -153,7 +153,8 @@ jobs:
 
       - name: Install agent CLIs
         run: |
-          npm install --global "@anthropic-ai/claude-code@2.1.312" "@openai/codex@0.172.0"
+          npm install --global "@anthropic-ai/claude-code@2.1.312"
+          # npm install --global "@openai/codex@0.172.0"
 
       # Quiet on failure: -f makes curl exit without printing the response body, so no token or
       # error payload reaches the log. The access token goes to GITHUB_ENV and is masked.
@@ -214,24 +215,26 @@ jobs:
             node .github/evals/run.mjs "${args[@]}"
           done
 
-      - name: Run Codex evals
-        if: inputs.provider != 'claude'
-        env:
-          EVAL_SUITES: ${{ needs.select.outputs.suites }}
-          EVAL_RUNS: ${{ inputs.runs || 3 }}
-          EVAL_MODEL: ${{ inputs.model }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-        run: |
-          set -euo pipefail
-          # GITHUB_ENV exports the Anthropic token to every later step, so drop it here.
-          unset ANTHROPIC_AUTH_TOKEN
-          if [[ -z "$OPENAI_API_KEY" ]]; then
-            echo "Set the OPENAI_API_KEY Actions secret to run Codex evals." >&2
-            exit 1
-          fi
-          mapfile -t suites < <(jq -r '.[]' <<<"$EVAL_SUITES")
-          for suite in "${suites[@]}"; do
-            args=("$suite" --provider codex --runs "$EVAL_RUNS" --configs "with_skill,baseline")
-            if [[ -n "$EVAL_MODEL" ]]; then args+=(--model "$EVAL_MODEL"); fi
-            node .github/evals/run.mjs "${args[@]}"
-          done
+      # Codex evals are paused. To run them again, uncomment this step, the Codex package in the
+      # install step above, and restore the OPENAI_API_KEY secret.
+      # - name: Run Codex evals
+      #   if: inputs.provider != 'claude'
+      #   env:
+      #     EVAL_SUITES: ${{ needs.select.outputs.suites }}
+      #     EVAL_RUNS: ${{ inputs.runs || 3 }}
+      #     EVAL_MODEL: ${{ inputs.model }}
+      #     OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      #   run: |
+      #     set -euo pipefail
+      #     # GITHUB_ENV exports the Anthropic token to every later step, so drop it here.
+      #     unset ANTHROPIC_AUTH_TOKEN
+      #     if [[ -z "$OPENAI_API_KEY" ]]; then
+      #       echo "Set the OPENAI_API_KEY Actions secret to run Codex evals." >&2
+      #       exit 1
+      #     fi
+      #     mapfile -t suites < <(jq -r '.[]' <<<"$EVAL_SUITES")
+      #     for suite in "${suites[@]}"; do
+      #       args=("$suite" --provider codex --runs "$EVAL_RUNS" --configs "with_skill,baseline")
+      #       if [[ -n "$EVAL_MODEL" ]]; then args+=(--model "$EVAL_MODEL"); fi
+      #       node .github/evals/run.mjs "${args[@]}"
+      #     done
