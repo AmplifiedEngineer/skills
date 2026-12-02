@@ -94,14 +94,20 @@ jobs:
               done
             fi
           fi
-          missing=()
+          # A named skill must have cases. A skill picked by all or changed is skipped with a warning
+          # until its cases exist, so a PR that edits it does not fail the select job.
+          ready=()
           for suite in "${suites[@]}"; do
-            if ! compgen -G ".github/evals/$suite/cases/*.json" > /dev/null; then missing+=("$suite"); fi
+            if compgen -G ".github/evals/$suite/cases/*.json" > /dev/null; then
+              ready+=("$suite")
+            elif [[ "$EVAL_SUITE" == "$suite" ]]; then
+              echo "No eval cases for $suite. Add .github/evals/$suite/cases/*.json first." >&2
+              exit 1
+            else
+              echo "::warning::Skipping $suite: no eval cases under .github/evals/$suite/cases/ yet."
+            fi
           done
-          if [[ ${#missing[@]} -gt 0 ]]; then
-            echo "No eval cases for: ${missing[*]}. Add .github/evals/<skill>/cases/*.json for each one." >&2
-            exit 1
-          fi
+          suites=("${ready[@]}")
 
           if [[ ${#suites[@]} -eq 0 ]]; then
             json="[]"
