@@ -27,9 +27,18 @@ Injection, unsafe parsing, secrets, paths, network calls and dependencies. The b
    Why: a bound value stays data and cannot change the query.
    Check: `S608`. A table or column name cannot be a parameter: check it against an allowlist.
 
-2. **Run processes with an argument list and no shell.** `subprocess.run(["git", "log", ref], check=True, timeout=30)`. Do not pass `shell=True` with any value a user can touch, and do not use `os.system`.
-   Why: the shell reads `;`, `|` and `$()` in the input as commands.
-   Check: `S602`, `S604`, `S605`, `S607` for a partial executable path, `PLW1510` for `run` without `check`.
+2. **Run processes with an argument list and no shell.** Do not pass `shell=True` with any value a user can touch, and do not use `os.system`. A user value that starts with `-` is read as an option, so reject it before the call:
+
+   ```python
+   def log_for_ref(ref: str) -> str:
+       if ref.startswith("-"):
+           raise ValueError(f"ref must not start with '-': {ref!r}")
+       result = subprocess.run(["git", "log", ref], check=True, timeout=30, capture_output=True, text=True)
+       return result.stdout
+   ```
+
+   Why: the shell reads `;`, `|` and `$()` in the input as commands, and git reads a value such as `--output=<path>` as an option. Do not put `--` before the ref instead, because `git log -- <ref>` reads the ref as a path.
+   Check: `S602`, `S604` and `S605` for `shell=True` and `os.system`. `S603` flags a subprocess call made without a shell, and `S607` flags the bare `"git"` as a partial executable path, so a project that enables them pins the git path, or silences each call with a `# noqa` that names the rule and gives a reason. `PLW1510` flags `run` without `check`.
 
 3. **No `eval` or `exec` on input.** Parse literals with `ast.literal_eval` or `json.loads`.
    Check: `S307`, `S102`.
