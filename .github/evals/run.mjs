@@ -55,6 +55,14 @@ const RUN_TIMEOUT_MS = 20 * 60 * 1000;
 const GRADE_TIMEOUT_MS = 3 * 60 * 1000;
 const MAX_BUFFER_BYTES = 64 * 1024 * 1024;
 const SEVERITY_BLOCKING = "blocking";
+/** Credentials that check commands and the Codex process must not inherit. */
+const SCRUBBED_ENV_VARS = [
+  "ANTHROPIC_IDENTITY_TOKEN_FILE",
+  "ANTHROPIC_IDENTITY_TOKEN",
+  "ANTHROPIC_AUTH_TOKEN",
+  "ACTIONS_ID_TOKEN_REQUEST_TOKEN",
+  "ACTIONS_ID_TOKEN_REQUEST_URL",
+];
 /** Read-only tools: the reviewed checkout must not change between runs. */
 const REVIEW_TOOLS = [
   "Read",
@@ -233,6 +241,13 @@ function resultLimit(stdout) {
   return limitOf(results.at(-1));
 }
 
+/** The parent environment without the scrubbed credentials. */
+function scrubbedEnv() {
+  const env = { ...process.env };
+  for (const name of SCRUBBED_ENV_VARS) delete env[name];
+  return env;
+}
+
 function claude(args, { cwd, input, timeoutMs, parse = JSON.parse }) {
   return new Promise((resolvePromise, reject) => {
     const child = spawn("claude", args, { cwd, stdio: ["pipe", "pipe", "pipe"] });
@@ -289,7 +304,7 @@ function codex({ cwd, prompt, timeoutMs, model, effort, sandbox = "read-only", o
     if (effort) args.push("--config", `model_reasoning_effort="${effort}"`);
     if (outputSchema) args.push("--output-schema", outputSchema);
     args.push(prompt);
-    const child = spawn("codex", args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn("codex", args, { cwd, stdio: ["ignore", "pipe", "pipe"], env: scrubbedEnv() });
     let stdout = "";
     let stderr = "";
     const timer = setTimeout(() => child.kill("SIGKILL"), timeoutMs);
@@ -372,7 +387,7 @@ async function runChecks(testCase, work) {
   const results = [];
   for (const command of testCase.checks ?? []) {
     try {
-      await run("sh", ["-c", command], { cwd: work, timeout: CHECK_TIMEOUT_MS });
+      await run("sh", ["-c", command], { cwd: work, timeout: CHECK_TIMEOUT_MS, env: scrubbedEnv() });
       results.push({ command, ok: true });
     } catch {
       results.push({ command, ok: false });
