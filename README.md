@@ -8,6 +8,7 @@ Agent Skills for Claude Code and Codex. Install them together as the `ae` plugin
 - `review`: user-facing. Reviews a pull request, a branch or a diff and reports findings that are checked against the source. Call it with `/ae:review` in Claude Code or `$review` in Codex.
 - `commit`: user-facing. Commits finished work with a conventional message and pushes the branch, using plain git. Call it with `/ae:commit` in Claude Code or `$commit` in Codex.
 - `pull-request`: user-facing. Opens a draft pull request with a conventional-commit title and a short body, using plain git and gh. Call it with `/ae:pull-request` in Claude Code or `$pull-request` in Codex.
+- `audit`: user-facing. A read-only health audit of a whole repository, with `file:line` citations and a sequenced task plan. Call it with `/ae:audit` in Claude Code or `$audit` in Codex.
 - `pr-comments`: user-facing. Works through unresolved review comments on a pull request, fixes or replies to each, and posts replies after you approve them. Call it with `/ae:pr-comments` in Claude Code or `$pr-comments` in Codex.
 - `debug`: user-facing. Finds the root cause of a bug, a failing or flaky test, or unexpected behaviour before any fix. Call it with `/ae:debug` in Claude Code or `$debug` in Codex.
 - `fix`: user-facing. Fixes one small, well-understood bug: a failing test first, the smallest change, then the checks. Call it with `/ae:fix` in Claude Code or `$fix` in Codex.
