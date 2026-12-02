@@ -1,7 +1,7 @@
 {
   "name": "ae",
-  "version": "0.8.0",
-  "description": "Plan, implement, research, review, commit, pull-request and pr-comments skills, plus the writing-style and engineering-standards skills that other skills load, for Codex and Claude Code.",
+  "version": "0.13.0",
+  "description": "Plan, implement, research, review, debug, fix, commit, pull-request, pr-comments and handoff skills, plus the writing-style and engineering-standards skills that other skills load, for Codex and Claude Code.",
   "author": {
     "name": "Igor Santos"
   },

@@ -57,11 +57,13 @@
     line-length = 88
 
     [tool.ruff.lint]
-    select = ["E4", "E7", "E9", "F", "I", "N", "UP", "B", "S", "SIM", "PT", "RUF"]
+    select = ["E4", "E7", "E9", "F", "I", "N", "UP", "B", "S", "SIM", "PT", "RUF", "BLE", "T20", "G", "LOG", "DTZ", "ASYNC", "TRY", "PGH"]
 
     [tool.ruff.lint.per-file-ignores]
     "tests/**" = ["S101"]
     ```
+
+    The list covers the groups the other Python references cite: `BLE` (blind `except`), `T20` (`print`), `G` and `LOG` (logging), `DTZ` (naive datetimes), `ASYNC`, `TRY` and `PGH`. A project drops a group it does not use, but then the rules that depend on it are not checked.
 
     Sources disagree here. Real Python's formatting page offers Black with isort, or Ruff. This guide picks Ruff, because one fast tool covers all three with the same rules and a Black-compatible formatter.
     Note: `ruff format` does not sort imports. Run `ruff check --fix` for `I001` first.
