@@ -21,6 +21,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -46,15 +47,29 @@ const GRADER_MODEL = "sonnet";
 const PROVIDERS = new Set(["claude", "codex"]);
 const MAX_PARALLEL = 3;
 const DEFAULT_PARALLEL = 1;
-const RETRY_LIMIT = 8;
-const RETRY_BASE_MS = 120_000;
-const RETRY_MAX_MS = 15 * 60 * 1000;
+const RETRY_LIMIT = 4;
+const RETRY_BASE_MS = 30_000;
+const RETRY_MAX_MS = 5 * 60 * 1000;
 const RATE_LIMIT = /429|rate.?limit|overloaded|529/i;
+/** The account's usage cap (session, weekly or credits). Retrying it spends the next window, so runs stop. */
+const QUOTA_LIMIT = /usage[ _]limit|out of usage|\b\d+-hour limit|resets?\s+(?:at\s+)?\d/i;
 const RUN_GAP_MS = 60_000;
 const RUN_TIMEOUT_MS = 20 * 60 * 1000;
 const GRADE_TIMEOUT_MS = 3 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+const DEFAULT_MAX_MINUTES = 120;
+const EXIT_OK = 0;
+const EXIT_HALTED = 1;
 const MAX_BUFFER_BYTES = 64 * 1024 * 1024;
 const SEVERITY_BLOCKING = "blocking";
+/** Credentials that check commands and the Codex process must not inherit. */
+const SCRUBBED_ENV_VARS = [
+  "ANTHROPIC_IDENTITY_TOKEN_FILE",
+  "ANTHROPIC_IDENTITY_TOKEN",
+  "ANTHROPIC_AUTH_TOKEN",
+  "ACTIONS_ID_TOKEN_REQUEST_TOKEN",
+  "ACTIONS_ID_TOKEN_REQUEST_URL",
+];
 /** Read-only tools: the reviewed checkout must not change between runs. */
 const REVIEW_TOOLS = [
   "Read",
@@ -212,9 +227,9 @@ function parseStream(stdout) {
   return { ...final, result: text || final.result, reviewer_models: spawns, limit: limitOf(final) };
 }
 
-/** The text of a result event that reports a rate-limit error, or "". */
+/** The text of a result event that reports a limit error, or "". */
 function limitOf(event) {
-  return event?.is_error && RATE_LIMIT.test(event.result ?? "") ? event.result : "";
+  return event?.is_error && isLimitText(event.result) ? event.result : "";
 }
 
 /** The rate-limit text in the final result event of a failed run, read from stdout. */
@@ -233,12 +248,19 @@ function resultLimit(stdout) {
   return limitOf(results.at(-1));
 }
 
+/** The parent environment without the scrubbed credentials. */
+function scrubbedEnv() {
+  const env = { ...process.env };
+  for (const name of SCRUBBED_ENV_VARS) delete env[name];
+  return env;
+}
+
 function claude(args, { cwd, input, timeoutMs, parse = JSON.parse }) {
   return new Promise((resolvePromise, reject) => {
     const child = spawn("claude", args, { cwd, stdio: ["pipe", "pipe", "pipe"] });
     let stdout = "";
     let stderr = "";
-    const timer = setTimeout(() => child.kill("SIGKILL"), timeoutMs);
+    const timer = setTimeout(() => child.kill("SIGKILL"), Math.min(timeoutMs, remainingMs()));
     child.stdout.on("data", (chunk) => (stdout += chunk));
     child.stderr.on("data", (chunk) => (stderr += chunk));
     child.on("error", reject);
@@ -289,10 +311,10 @@ function codex({ cwd, prompt, timeoutMs, model, effort, sandbox = "read-only", o
     if (effort) args.push("--config", `model_reasoning_effort="${effort}"`);
     if (outputSchema) args.push("--output-schema", outputSchema);
     args.push(prompt);
-    const child = spawn("codex", args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn("codex", args, { cwd, stdio: ["ignore", "pipe", "pipe"], env: scrubbedEnv() });
     let stdout = "";
     let stderr = "";
-    const timer = setTimeout(() => child.kill("SIGKILL"), timeoutMs);
+    const timer = setTimeout(() => child.kill("SIGKILL"), Math.min(timeoutMs, remainingMs()));
     child.stdout.on("data", (chunk) => (stdout += chunk));
     child.stderr.on("data", (chunk) => (stderr += chunk));
     child.on("error", reject);
@@ -372,7 +394,7 @@ async function runChecks(testCase, work) {
   const results = [];
   for (const command of testCase.checks ?? []) {
     try {
-      await run("sh", ["-c", command], { cwd: work, timeout: CHECK_TIMEOUT_MS });
+      await run("sh", ["-c", command], { cwd: work, timeout: CHECK_TIMEOUT_MS, env: scrubbedEnv() });
       results.push({ command, ok: true });
     } catch {
       results.push({ command, ok: false });
@@ -419,39 +441,73 @@ const GAP_MAX_MS = 15 * 60 * 1000;
 const GAP_SHRINK = 0.75;
 const JITTER_FLOOR = 0.5;
 const SECOND_MS = 1000;
-const HOURS_HALF_DAY = 12;
-const SESSION_WAIT_MAX_MS = 5 * 60 * 60 * 1000;
+
+/** Set when the usage cap is reached. Runs that have not started are skipped from then on. */
+const halt = { reason: "" };
+
+/** The wall-clock limit for one invocation, set by main from --max-minutes. */
+const budget = { minutes: DEFAULT_MAX_MINUTES, deadline: Infinity };
+
+function haltAtTimeLimit() {
+  halt.reason ||= `time limit of ${budget.minutes} minutes reached`;
+}
+
+/** False once the usage cap or the time limit has stopped the run. Sets the time-limit reason when due. */
+function canStartRun() {
+  if (Date.now() >= budget.deadline) haltAtTimeLimit();
+  return !halt.reason;
+}
+
+/** The time left in the invocation. In-flight calls are cut off at this limit. */
+function remainingMs() {
+  return Math.max(budget.deadline - Date.now(), 0);
+}
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
-/**
- * The API gives a retry-after in seconds. A subscription session limit gives only a clock time,
- * "resets 3:45pm", in the local zone of the machine that runs the CLI.
- */
-function retryAfterMs(message, now = new Date()) {
-  const seconds = /retry[- ]after\D{0,12}(\d+)/i.exec(message);
-  if (seconds) return Number(seconds[1]) * SECOND_MS;
-  const clock = /resets?\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i.exec(message);
-  if (!clock) return 0;
-  const hour = (Number(clock[1]) % HOURS_HALF_DAY) + (clock[3].toLowerCase() === "pm" ? HOURS_HALF_DAY : 0);
-  const reset = new Date(now);
-  reset.setHours(hour, Number(clock[2] ?? 0), 0, 0);
-  if (reset <= now) reset.setDate(reset.getDate() + 1);
-  return Math.min(reset - now + SECOND_MS, SESSION_WAIT_MAX_MS);
+/** Stops the run when a failed call reports the usage cap. Checks the message, stderr and limit text. */
+function noteQuotaFailure(error) {
+  const text = `${error.message ?? ""}\n${error.stderr ?? ""}\n${error.limit ?? ""}`;
+  if (isQuotaLimit(text)) halt.reason = String(error.message ?? error).slice(0, 300);
 }
 
-/** The rate-limit text of a failed call: the result event from stdout, or stderr. */
+/** Prints why the run stopped early. Returns the exit status: EXIT_HALTED after a halt, EXIT_OK otherwise. */
+function reportHalt(skipped) {
+  if (!halt.reason) return EXIT_OK;
+  console.error(`Stopped early: ${halt.reason}. ${skipped} run(s) not started.`);
+  return EXIT_HALTED;
+}
+
+/** True for a burst limit (429, overloaded) that a short wait can clear. */
+function isLimitText(text) {
+  return RATE_LIMIT.test(text ?? "") || QUOTA_LIMIT.test(text ?? "");
+}
+
+/** True for the account's usage cap. Waiting for it does not help, so it is never retried. */
+function isQuotaLimit(text) {
+  return QUOTA_LIMIT.test(text ?? "");
+}
+
+/** The API gives a retry-after in seconds. Other text gives no wait. */
+function retryAfterMs(message) {
+  const seconds = /retry[- ]after\D{0,12}(\d+)/i.exec(message);
+  return seconds ? Number(seconds[1]) * SECOND_MS : 0;
+}
+
+/** The limit text of a failed call: the result event from stdout, or stderr. */
 function limitOfError(error) {
   if (error.limit) return error.limit;
-  return RATE_LIMIT.test(error.stderr ?? "") ? error.stderr : "";
+  return isLimitText(error.stderr) ? error.stderr : "";
 }
 
 /**
  * A burst of reviewers can hit the rate limit. Wait with exponential backoff and jitter, never
  * less than the retry-after the API gave, then slow the pace of later runs. A call is retried only
- * when it reports a rate limit. A crash or timeout with no rate-limit text is never retried.
+ * when it reports a burst limit. It makes at most RETRY_LIMIT attempts, with waits capped at RETRY_MAX_MS.
+ * A usage cap is never retried. It stops the whole run through halt. A crash or timeout with no
+ * limit text is never retried.
  */
-async function withRetry(attempt) {
+async function withRetry(attempt, wait = sleep) {
   for (let tries = 1; ; tries++) {
     let failure;
     let limit;
@@ -462,18 +518,22 @@ async function withRetry(attempt) {
         if (pace.gapMs > 0) pace.gapMs = Math.max(RUN_GAP_MS, Math.round(pace.gapMs * GAP_SHRINK));
         return reply;
       }
-      failure = new Error(`rate limited: ${limit.slice(-400)}`);
+      failure = Object.assign(new Error(`limit reached: ${limit.slice(-400)}`), { limit });
     } catch (error) {
       failure = error;
       limit = limitOfError(error);
     }
-    if (!limit || tries >= RETRY_LIMIT) throw failure;
+    if (!limit || isQuotaLimit(limit) || tries >= RETRY_LIMIT) throw failure;
     const backoff = Math.min(RETRY_BASE_MS * 2 ** (tries - 1), RETRY_MAX_MS);
     const jittered = backoff * (JITTER_FLOOR + Math.random() * (1 - JITTER_FLOOR));
-    const waitMs = Math.max(jittered, retryAfterMs(limit));
+    const waitMs = Math.min(Math.max(jittered, retryAfterMs(limit)), RETRY_MAX_MS);
+    if (Date.now() + waitMs >= budget.deadline) {
+      haltAtTimeLimit();
+      throw failure;
+    }
     pace.gapMs = Math.min(pace.gapMs * 2, GAP_MAX_MS);
     console.error(`rate limited, retry ${tries} in ${Math.round(waitMs / SECOND_MS)} s`);
-    await sleep(waitMs);
+    await wait(waitMs);
   }
 }
 
@@ -567,10 +627,16 @@ async function runOne(job, skill, agent, out, provider) {
   };
   try {
     const reply = await review(testCase, skill, config, agent, cwd, provider);
+    Object.assign(row, {
+      seconds: Math.round(reply.wall_ms / 1000),
+      cost_usd: reply.total_cost_usd ?? null,
+      turns: reply.num_turns ?? null,
+    });
     writeFileSync(join(dir, "report.md"), reply.result ?? "");
     if (HANDLING_SKILLS.has(skill)) {
       const documents = changedDocs(testCase, cwd);
       const output = [reply.result ?? "", documents].filter(Boolean).join("\n\n");
+      if (!canStartRun()) throw new Error("not graded: the run stopped at a limit");
       const grading = await gradeHandling(testCase, output, provider, out);
       writeFileSync(join(dir, "grading.json"), JSON.stringify(grading, null, 2));
       const checks = await runChecks(testCase, cwd);
@@ -591,6 +657,7 @@ async function runOne(job, skill, agent, out, provider) {
       console.error(`done ${row.case} ${row.config} run ${row.run}`);
       return row;
     }
+    if (!canStartRun()) throw new Error("not graded: the run stopped at a limit");
     const grading = await grade(testCase, reply.result ?? "", provider, out);
     writeFileSync(join(dir, "grading.json"), JSON.stringify(grading, null, 2));
     const found = new Set(grading.expected.filter((e) => e.found).map((e) => e.id));
@@ -614,6 +681,7 @@ async function runOne(job, skill, agent, out, provider) {
     });
   } catch (error) {
     row.error = String(error.message ?? error);
+    noteQuotaFailure(error);
   }
   writeFileSync(join(dir, "meta.json"), JSON.stringify(row, null, 2));
   console.error(`done ${row.case} ${row.config} run ${row.run}${row.error ? " (failed)" : ""}`);
@@ -624,11 +692,11 @@ async function pool(jobs, worker, parallel) {
   const results = [];
   let next = 0;
   const lanes = Array.from({ length: Math.min(parallel, jobs.length) }, async () => {
-    while (next < jobs.length) {
+    while (next < jobs.length && canStartRun()) {
       const job = jobs[next++];
       const row = await worker(job);
       results.push(row);
-      if (next < jobs.length) await sleep(pace.gapMs);
+      if (next < jobs.length && canStartRun()) await sleep(Math.min(pace.gapMs, remainingMs()));
     }
   });
   await Promise.all(lanes);
@@ -689,18 +757,25 @@ async function main() {
       "reviewer-model": { type: "string" },
       "reviewer-effort": { type: "string" },
       parallel: { type: "string" },
+      "max-minutes": { type: "string", default: String(DEFAULT_MAX_MINUTES) },
       configs: { type: "string", default: `${CONFIG_WITH_SKILL},${CONFIG_BASELINE}` },
       out: { type: "string", default: DEFAULT_OUT },
       help: { type: "boolean", default: false },
     },
   });
   if (values.help) {
-    console.log("Usage: node .github/evals/run.mjs <skill> [--provider claude|codex] [--case id] [--runs n] [--model name] [--effort level] [--reviewer-model name] [--reviewer-effort level] [--parallel n] [--configs with_skill,baseline] [--out dir]");
+    console.log("Usage: node .github/evals/run.mjs <skill> [--provider claude|codex] [--case id] [--runs n] [--model name] [--effort level] [--reviewer-model name] [--reviewer-effort level] [--parallel n] [--configs with_skill,baseline] [--out dir] [--max-minutes n]");
     return;
   }
   const skill = positionals[0];
   if (!skill) throw new Error("usage: run.mjs <skill> [--provider claude|codex] [--case id] [--runs n] [--model name]");
   if (!PROVIDERS.has(values.provider)) throw new Error(`unknown provider: ${values.provider}`);
+  const minutes = Number(values["max-minutes"]);
+  if (!Number.isInteger(minutes) || minutes < 1) {
+    throw new Error(`max-minutes must be a positive integer: ${values["max-minutes"]}`);
+  }
+  budget.minutes = minutes;
+  budget.deadline = Date.now() + minutes * MINUTE_MS;
   // The gap only protects the Claude rate limit. Codex review rows have no withRetry, so they get no gap.
   pace.gapMs = skill === "review" && values.provider === "claude" ? RUN_GAP_MS : 0;
   const runs = Number(values.runs);
@@ -732,11 +807,32 @@ async function main() {
     reviewerEffort: values["reviewer-effort"],
   };
   const rows = await pool(jobs, (job) => runOne(job, skill, agent, out, values.provider), parallel);
-  writeFileSync(join(out, "summary.json"), JSON.stringify(rows, null, 2));
+  // A call killed at the deadline leaves an error row, so an error row past the deadline means the limit cut the run.
+  if (rows.some((row) => row.error) && Date.now() >= budget.deadline) haltAtTimeLimit();
+  const skipped = jobs.length - rows.length;
+  writeFileSync(join(out, "summary.json"), JSON.stringify({ halt: halt.reason || null, skipped, rows }, null, 2));
   printSummary(rows);
+  process.exitCode = reportHalt(skipped);
 }
 
-main().catch((error) => {
-  console.error(error.message ?? error);
-  process.exit(1);
-});
+export {
+  budget,
+  canStartRun,
+  halt,
+  isLimitText,
+  isQuotaLimit,
+  noteQuotaFailure,
+  pool,
+  remainingMs,
+  reportHalt,
+  RETRY_LIMIT,
+  withRetry,
+  EXIT_HALTED,
+};
+
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(error.message ?? error);
+    process.exit(1);
+  });
+}
