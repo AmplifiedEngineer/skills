@@ -5,6 +5,11 @@
  *
  * Usage: node .github/evals/run.mjs <skill> [--provider claude|codex] [--case <id>]
  *        [--runs <n>] [--model <name>] [--effort <level>] [--configs with_skill,baseline] [--out <dir>]
+ *        [--reviewer-model <name>] [--reviewer-effort <level>] [--parallel <n>]
+ *
+ * --reviewer-model and --reviewer-effort ask the main session to start every subagent with them.
+ * --parallel runs n reviews at once (default 1 for review, 3 for other suites, at most 3). Each review starts several subagents,
+ * so keep it low.
  *
  * Every run calls a model through Claude Code or Codex and costs money.
  */
@@ -40,6 +45,12 @@ const DEFAULT_MODEL = "sonnet";
 const GRADER_MODEL = "sonnet";
 const PROVIDERS = new Set(["claude", "codex"]);
 const MAX_PARALLEL = 3;
+const DEFAULT_PARALLEL = 1;
+const RETRY_LIMIT = 8;
+const RETRY_BASE_MS = 120_000;
+const RETRY_MAX_MS = 15 * 60 * 1000;
+const RATE_LIMIT = /429|rate.?limit|overloaded|529/i;
+const RUN_GAP_MS = 60_000;
 const RUN_TIMEOUT_MS = 20 * 60 * 1000;
 const GRADE_TIMEOUT_MS = 3 * 60 * 1000;
 const MAX_BUFFER_BYTES = 64 * 1024 * 1024;
@@ -193,7 +204,33 @@ function parseStream(stdout) {
     .filter((block) => block.type === "text")
     .map((block) => block.text)
     .join("\n\n");
-  return { ...final, result: text || final.result };
+  const spawns = events
+    .filter((event) => event.type === "assistant" && !event.parent_tool_use_id)
+    .flatMap((event) => event.message?.content ?? [])
+    .filter((block) => block.type === "tool_use" && block.name === "Agent")
+    .map((block) => `${block.input?.model ?? "inherit"}/${block.input?.effort ?? "inherit"}`);
+  return { ...final, result: text || final.result, reviewer_models: spawns, limit: limitOf(final) };
+}
+
+/** The text of a result event that reports a rate-limit error, or "". */
+function limitOf(event) {
+  return event?.is_error && RATE_LIMIT.test(event.result ?? "") ? event.result : "";
+}
+
+/** The rate-limit text in the final result event of a failed run, read from stdout. */
+function resultLimit(stdout) {
+  const results = stdout
+    .split("\n")
+    .filter((line) => line.trim().startsWith("{"))
+    .flatMap((line) => {
+      try {
+        return [JSON.parse(line)];
+      } catch {
+        return [];
+      }
+    })
+    .filter((event) => event.type === "result");
+  return limitOf(results.at(-1));
 }
 
 function claude(args, { cwd, input, timeoutMs, parse = JSON.parse }) {
@@ -207,7 +244,15 @@ function claude(args, { cwd, input, timeoutMs, parse = JSON.parse }) {
     child.on("error", reject);
     child.on("close", (code) => {
       clearTimeout(timer);
-      if (code !== 0) return reject(new Error(`claude exited with ${code}: ${stderr.slice(-400)}`));
+      if (code !== 0) {
+        const detail = stderr.trim() || stdout.trim().split("\n").at(-1) || "";
+        const error = new Error(`claude exited with ${code}: ${detail.slice(-400)}`);
+        // A retry needs rate-limit text: from stderr, or from the result event the CLI printed on stdout.
+        // The stdout fallback in detail is for the message alone.
+        error.stderr = stderr.trim();
+        error.limit = resultLimit(stdout);
+        return reject(error);
+      }
       try {
         resolvePromise(parse(stdout));
       } catch {
@@ -353,7 +398,7 @@ async function gradeHandling(testCase, report, provider, out) {
   args.push("--json-schema", schema);
   for (let attempt = 1; attempt <= GRADE_ATTEMPTS; attempt += 1) {
     const reply = provider === "claude"
-      ? await claude(args, { cwd: REPO_ROOT, input: prompt, timeoutMs: GRADE_TIMEOUT_MS })
+      ? await withRetry(() => claude(args, { cwd: REPO_ROOT, input: prompt, timeoutMs: GRADE_TIMEOUT_MS }))
       : await codex({
           cwd: REPO_ROOT,
           prompt: `${prompt}\n\nReturn only the JSON object required by the supplied schema.`,
@@ -368,10 +413,89 @@ async function gradeHandling(testCase, report, provider, out) {
   throw new Error(`the grader skipped a situation in ${GRADE_ATTEMPTS} attempts`);
 }
 
-async function review(testCase, skill, config, { model, effort }, cwd, provider) {
+/** Gap between runs. It doubles after a rate limit and shrinks by a quarter after each success. */
+const pace = { gapMs: 0 };
+const GAP_MAX_MS = 15 * 60 * 1000;
+const GAP_SHRINK = 0.75;
+const JITTER_FLOOR = 0.5;
+const SECOND_MS = 1000;
+const HOURS_HALF_DAY = 12;
+const SESSION_WAIT_MAX_MS = 5 * 60 * 60 * 1000;
+
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+/**
+ * The API gives a retry-after in seconds. A subscription session limit gives only a clock time,
+ * "resets 3:45pm", in the local zone of the machine that runs the CLI.
+ */
+function retryAfterMs(message, now = new Date()) {
+  const seconds = /retry[- ]after\D{0,12}(\d+)/i.exec(message);
+  if (seconds) return Number(seconds[1]) * SECOND_MS;
+  const clock = /resets?\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i.exec(message);
+  if (!clock) return 0;
+  const hour = (Number(clock[1]) % HOURS_HALF_DAY) + (clock[3].toLowerCase() === "pm" ? HOURS_HALF_DAY : 0);
+  const reset = new Date(now);
+  reset.setHours(hour, Number(clock[2] ?? 0), 0, 0);
+  if (reset <= now) reset.setDate(reset.getDate() + 1);
+  return Math.min(reset - now + SECOND_MS, SESSION_WAIT_MAX_MS);
+}
+
+/** The rate-limit text of a failed call: the result event from stdout, or stderr. */
+function limitOfError(error) {
+  if (error.limit) return error.limit;
+  return RATE_LIMIT.test(error.stderr ?? "") ? error.stderr : "";
+}
+
+/**
+ * A burst of reviewers can hit the rate limit. Wait with exponential backoff and jitter, never
+ * less than the retry-after the API gave, then slow the pace of later runs. A call is retried only
+ * when it reports a rate limit. A crash or timeout with no rate-limit text is never retried.
+ */
+async function withRetry(attempt) {
+  for (let tries = 1; ; tries++) {
+    let failure;
+    let limit;
+    try {
+      const reply = await attempt();
+      limit = reply.limit ?? limitOf(reply);
+      if (!limit) {
+        if (pace.gapMs > 0) pace.gapMs = Math.max(RUN_GAP_MS, Math.round(pace.gapMs * GAP_SHRINK));
+        return reply;
+      }
+      failure = new Error(`rate limited: ${limit.slice(-400)}`);
+    } catch (error) {
+      failure = error;
+      limit = limitOfError(error);
+    }
+    if (!limit || tries >= RETRY_LIMIT) throw failure;
+    const backoff = Math.min(RETRY_BASE_MS * 2 ** (tries - 1), RETRY_MAX_MS);
+    const jittered = backoff * (JITTER_FLOOR + Math.random() * (1 - JITTER_FLOOR));
+    const waitMs = Math.max(jittered, retryAfterMs(limit));
+    pace.gapMs = Math.min(pace.gapMs * 2, GAP_MAX_MS);
+    console.error(`rate limited, retry ${tries} in ${Math.round(waitMs / SECOND_MS)} s`);
+    await sleep(waitMs);
+  }
+}
+
+function costByModel(usage = {}) {
+  const entries = Object.entries(usage).map(([name, use]) => [name, Number((use.costUSD ?? 0).toFixed(2))]);
+  return Object.fromEntries(entries);
+}
+
+/** The reviewer pin is written into the prompt for claude with_skill runs only. */
+function pinApplied(provider, config) {
+  return provider === "claude" && config === CONFIG_WITH_SKILL;
+}
+
+async function review(testCase, skill, config, { model, effort, reviewerModel, reviewerEffort }, cwd, provider) {
   const withSkill = config === CONFIG_WITH_SKILL;
+  const pins = [
+    reviewerModel && `model \`${reviewerModel}\``,
+    reviewerEffort && `effort \`${reviewerEffort}\``,
+  ].filter(Boolean);
+  const pin = pins.length ? `\n\nStart every subagent with ${pins.join(" and ")}.` : "";
   const prompt = provider === "claude"
-    ? (withSkill ? `Use the ${PLUGIN_NAME}:${skill} skill for this task.\n\n${testCase.prompt}` : testCase.prompt)
+    ? (withSkill ? `Use the ${PLUGIN_NAME}:${skill} skill for this task.\n\n${testCase.prompt}${pin}` : testCase.prompt)
     : (withSkill ? `$${skill}\n\n${testCase.prompt}` : testCase.prompt);
   const started = Date.now();
   let reply;
@@ -381,7 +505,9 @@ async function review(testCase, skill, config, { model, effort }, cwd, provider)
     args.push(...ISOLATION_FLAGS);
     args.push(...(withSkill ? ["--plugin-dir", PLUGIN_DIR] : ["--disable-slash-commands"]));
     args.push("--allowedTools", ...toolsFor(skill));
-    reply = await claude(args, { cwd, input: prompt, timeoutMs: RUN_TIMEOUT_MS, parse: parseStream });
+    reply = await withRetry(() =>
+      claude(args, { cwd, input: prompt, timeoutMs: RUN_TIMEOUT_MS, parse: parseStream }),
+    );
   } else {
     if (withSkill) installCodexSkills(cwd);
     reply = await codex({
@@ -410,7 +536,7 @@ async function grade(testCase, report, provider, out) {
   if (provider === "claude") {
     const args = ["-p", "--model", GRADER_MODEL, "--output-format", "json", ...ISOLATION_FLAGS];
     args.push("--tools", "", "--system-prompt", GRADER_SYSTEM, "--json-schema", GRADE_SCHEMA);
-    const reply = await claude(args, { cwd: REPO_ROOT, input: prompt, timeoutMs: GRADE_TIMEOUT_MS });
+    const reply = await withRetry(() => claude(args, { cwd: REPO_ROOT, input: prompt, timeoutMs: GRADE_TIMEOUT_MS }));
     return reply.structured_output ?? JSON.parse(reply.result);
   }
   const reply = await codex({
@@ -428,7 +554,17 @@ async function runOne(job, skill, agent, out, provider) {
   const cwd = job.cwd ?? prepareFixture(testCase, `${config}-${index}`, out);
   const dir = join(out, "results", testCase.id, config, `run-${index}`);
   mkdirSync(dir, { recursive: true });
-  const row = { provider, model: agent.model ?? null, effort: agent.effort ?? null, case: testCase.id, config, run: index };
+  const row = {
+    provider,
+    model: agent.model ?? null,
+    effort: agent.effort ?? null,
+    // The pin reaches the model only on claude with_skill runs (see review()), so only those rows record it.
+    reviewer_model: pinApplied(provider, config) ? agent.reviewerModel ?? null : null,
+    reviewer_effort: pinApplied(provider, config) ? agent.reviewerEffort ?? null : null,
+    case: testCase.id,
+    config,
+    run: index,
+  };
   try {
     const reply = await review(testCase, skill, config, agent, cwd, provider);
     writeFileSync(join(dir, "report.md"), reply.result ?? "");
@@ -471,6 +607,9 @@ async function runOne(job, skill, agent, out, provider) {
       seconds: Math.round(reply.wall_ms / 1000),
       report_words: (reply.result ?? "").split(/\s+/).length,
       cost_usd: reply.total_cost_usd ?? null,
+      cost_by_model: costByModel(reply.modelUsage),
+      reviewers: reply.reviewer_models?.length ?? null,
+      reviewer_models: reply.reviewer_models ? [...new Set(reply.reviewer_models)] : null,
       turns: reply.num_turns ?? null,
     });
   } catch (error) {
@@ -481,13 +620,15 @@ async function runOne(job, skill, agent, out, provider) {
   return row;
 }
 
-async function pool(jobs, worker) {
+async function pool(jobs, worker, parallel) {
   const results = [];
   let next = 0;
-  const lanes = Array.from({ length: Math.min(MAX_PARALLEL, jobs.length) }, async () => {
+  const lanes = Array.from({ length: Math.min(parallel, jobs.length) }, async () => {
     while (next < jobs.length) {
       const job = jobs[next++];
-      results.push(await worker(job));
+      const row = await worker(job);
+      results.push(row);
+      if (next < jobs.length) await sleep(pace.gapMs);
     }
   });
   await Promise.all(lanes);
@@ -545,20 +686,31 @@ async function main() {
       runs: { type: "string", default: String(DEFAULT_RUNS) },
       model: { type: "string" },
       effort: { type: "string" },
+      "reviewer-model": { type: "string" },
+      "reviewer-effort": { type: "string" },
+      parallel: { type: "string" },
       configs: { type: "string", default: `${CONFIG_WITH_SKILL},${CONFIG_BASELINE}` },
       out: { type: "string", default: DEFAULT_OUT },
       help: { type: "boolean", default: false },
     },
   });
   if (values.help) {
-    console.log("Usage: node .github/evals/run.mjs <skill> [--provider claude|codex] [--case id] [--runs n] [--model name] [--effort level] [--configs with_skill,baseline] [--out dir]");
+    console.log("Usage: node .github/evals/run.mjs <skill> [--provider claude|codex] [--case id] [--runs n] [--model name] [--effort level] [--reviewer-model name] [--reviewer-effort level] [--parallel n] [--configs with_skill,baseline] [--out dir]");
     return;
   }
   const skill = positionals[0];
   if (!skill) throw new Error("usage: run.mjs <skill> [--provider claude|codex] [--case id] [--runs n] [--model name]");
   if (!PROVIDERS.has(values.provider)) throw new Error(`unknown provider: ${values.provider}`);
+  // The gap only protects the Claude rate limit. Codex review rows have no withRetry, so they get no gap.
+  pace.gapMs = skill === "review" && values.provider === "claude" ? RUN_GAP_MS : 0;
   const runs = Number(values.runs);
   if (!Number.isInteger(runs) || runs < 1) throw new Error(`runs must be a positive integer: ${values.runs}`);
+  const parallel = values.parallel === undefined
+    ? (skill === "review" ? DEFAULT_PARALLEL : MAX_PARALLEL)
+    : Number(values.parallel);
+  if (!Number.isInteger(parallel) || parallel < 1 || parallel > MAX_PARALLEL) {
+    throw new Error(`parallel must be an integer from 1 to ${MAX_PARALLEL}: ${values.parallel}`);
+  }
   const configs = values.configs.split(",");
   if (configs.length === 0 || configs.some((config) => ![CONFIG_WITH_SKILL, CONFIG_BASELINE].includes(config))) {
     throw new Error(`unknown config: ${values.configs}`);
@@ -573,7 +725,13 @@ async function main() {
       for (let index = 1; index <= runs; index += 1) jobs.push({ testCase, config, index, cwd });
     }
   }
-  const rows = await pool(jobs, (job) => runOne(job, skill, { model: values.model, effort: values.effort }, out, values.provider));
+  const agent = {
+    model: values.model,
+    effort: values.effort,
+    reviewerModel: values["reviewer-model"],
+    reviewerEffort: values["reviewer-effort"],
+  };
+  const rows = await pool(jobs, (job) => runOne(job, skill, agent, out, values.provider), parallel);
   writeFileSync(join(out, "summary.json"), JSON.stringify(rows, null, 2));
   printSummary(rows);
 }
