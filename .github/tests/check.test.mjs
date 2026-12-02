@@ -21,6 +21,7 @@ const COMMIT_DIR = "plugins/ae/skills/commit";
 const PR_DIR = "plugins/ae/skills/pull-request";
 const DEBUG_DIR = "plugins/ae/skills/debug";
 const FIX_DIR = "plugins/ae/skills/fix";
+const HANDOFF_DIR = "plugins/ae/skills/handoff";
 const STYLE_DIR = "plugins/ae/skills/writing-style";
 const STANDARDS_DIR = "plugins/ae/skills/engineering-standards";
 const SCRATCH_DIR = "plugins/ae/skills/scratch";
@@ -32,6 +33,7 @@ const COMMIT_SKILL = "plugins/ae/skills/commit/SKILL.md";
 const PR_SKILL = "plugins/ae/skills/pull-request/SKILL.md";
 const DEBUG_SKILL = "plugins/ae/skills/debug/SKILL.md";
 const FIX_SKILL = "plugins/ae/skills/fix/SKILL.md";
+const HANDOFF_SKILL = "plugins/ae/skills/handoff/SKILL.md";
 const STYLE_SKILL = "plugins/ae/skills/writing-style/SKILL.md";
 const STANDARDS_SKILL = "plugins/ae/skills/engineering-standards/SKILL.md";
 const SCRATCH_SKILL = "plugins/ae/skills/scratch/SKILL.md";
@@ -606,7 +608,7 @@ defineCase({
   apply: (copy) => copy.remove(SKILLS_DIR),
   lines: [
     fail(3, SKILLS_GLOB, NO_FILES),
-    ...missing(5, [PLAN_DIR, IMPLEMENT_DIR, RESEARCH_DIR, REVIEW_DIR, COMMIT_DIR, PR_DIR, DEBUG_DIR, FIX_DIR, STYLE_DIR, STANDARDS_DIR]),
+    ...missing(5, [PLAN_DIR, IMPLEMENT_DIR, RESEARCH_DIR, REVIEW_DIR, COMMIT_DIR, PR_DIR, DEBUG_DIR, FIX_DIR, HANDOFF_DIR, STYLE_DIR, STANDARDS_DIR]),
     ...missing(6, [RESEARCH_BRIEF]),
     ...missing(8, [STORAGE_PLAN, STORAGE_IMPLEMENT]),
     ...missing(9, [...TEMPLATE_FILES, ...STORAGE_LINK_FILES]),
@@ -634,7 +636,7 @@ defineCase({
   apply: (copy) => copy.removeMarkdownUnder(SKILLS_DIR),
   lines: [
     fail(3, SKILLS_GLOB, NO_FILES),
-    ...missing(5, [PLAN_SKILL, IMPLEMENT_SKILL, RESEARCH_SKILL, REVIEW_SKILL, COMMIT_SKILL, PR_SKILL, DEBUG_SKILL, FIX_SKILL, STYLE_SKILL, STANDARDS_SKILL]),
+    ...missing(5, [PLAN_SKILL, IMPLEMENT_SKILL, RESEARCH_SKILL, REVIEW_SKILL, COMMIT_SKILL, PR_SKILL, DEBUG_SKILL, FIX_SKILL, HANDOFF_SKILL, STYLE_SKILL, STANDARDS_SKILL]),
     ...missing(6, [RESEARCH_BRIEF]),
     ...missing(8, [STORAGE_PLAN, STORAGE_IMPLEMENT]),
     ...missing(9, [...TEMPLATE_FILES, ...STORAGE_LINK_FILES]),

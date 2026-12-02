@@ -10,6 +10,7 @@ Agent Skills for Claude Code and Codex. Install them together as the `ae` plugin
 - `pull-request`: user-facing. Opens a draft pull request with a conventional-commit title and a short body, using plain git and gh. Call it with `/ae:pull-request` in Claude Code or `$pull-request` in Codex.
 - `debug`: user-facing. Finds the root cause of a bug, a failing or flaky test, or unexpected behaviour before any fix. Call it with `/ae:debug` in Claude Code or `$debug` in Codex.
 - `fix`: user-facing. Fixes one small, well-understood bug: a failing test first, the smallest change, then the checks. Call it with `/ae:fix` in Claude Code or `$fix` in Codex.
+- `handoff`: user-facing. Saves a session handoff to `.ae/handoff.md`, or loads it in a fresh session. Call it with `/ae:handoff` in Claude Code or `$handoff` in Codex.
 - `writing-style`: loaded by other skills and by the agent, not called by users. The plain, simple-English rules for PR text, commit messages, review comments, tickets, docs and chat replies.
 - `engineering-standards`: loaded by other skills and by the agent, not called by users. Guard rails for code design, commits, PRs, testing and deployment. For language rules, it defers to the project's own conventions and linters.
 
