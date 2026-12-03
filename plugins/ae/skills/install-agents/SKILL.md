@@ -1,0 +1,19 @@
+---
+name: install-agents
+description: Installs the ae Codex agents (ae-reviewer and ae-explorer) into the Codex agents folder, for parallel subagent work in Codex. Use when the user asks to install, update or set up the ae agents or parallel subagents in Codex.
+model: haiku
+effort: low
+---
+
+# Install agents
+
+Copy the ae custom agents into Codex's agents folder. Run this once per machine, and again after the plugin updates.
+
+## Steps
+
+1. Run `sh <skill-folder>/scripts/install.sh`, where `<skill-folder>` is the folder that holds this SKILL.md. Pass `--force` only when the user asks to replace agent files they edited.
+2. Read the output. The script prints each file it installed, or each file it refused to replace. Report that list in one line per file.
+3. When the script refuses a file, name that file and ask the user whether to replace it. Do not pass `--force` on your own.
+4. Tell the user how to run them in parallel. Codex starts subagents only when asked. For example: "Spawn one ae-explorer per module in parallel, then summarize their answers."
+
+The agents are read-only by instruction. Codex does not let a custom agent set its own sandbox, so the agent files cannot enforce read-only the way the Claude Code agents do.

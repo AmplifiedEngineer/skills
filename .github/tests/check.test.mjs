@@ -40,6 +40,10 @@ const PR_COMMENTS_SKILL = "plugins/ae/skills/pr-comments/SKILL.md";
 const DEBUG_SKILL = "plugins/ae/skills/debug/SKILL.md";
 const FIX_SKILL = "plugins/ae/skills/fix/SKILL.md";
 const HANDOFF_SKILL = "plugins/ae/skills/handoff/SKILL.md";
+const INSTALL_DIR = "plugins/ae/skills/install-agents";
+const INSTALL_SKILL = "plugins/ae/skills/install-agents/SKILL.md";
+const CODEX_AGENT_DIR = "plugins/ae/skills/install-agents/agents";
+const REASON_NO_AGENTS = "no Codex agent files found";
 const STYLE_SKILL = "plugins/ae/skills/writing-style/SKILL.md";
 const STANDARDS_SKILL = "plugins/ae/skills/engineering-standards/SKILL.md";
 const SCRATCH_SKILL = "plugins/ae/skills/scratch/SKILL.md";
@@ -60,6 +64,8 @@ const IGNORED_JSON = "node_modules/x.json";
 const TEST_NOTE = ".github/tests/x.md";
 const AE_JSON = ".ae/x.json";
 const AE_NOTE = ".ae/x.md";
+const CODEX_AGENT_FILE = "plugins/ae/skills/install-agents/agents/ae-reviewer.toml";
+const MISSING_AGENT_KEY = "is missing a required key: developer_instructions";
 
 const TEMPLATE_FILES = [
   PLAN_TEMPLATE,
@@ -122,7 +128,7 @@ const EXPECTED_CASE_IDS = [
   28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49,
   50, 51, 52, 53, 54, 55, 56, 57, 60, 61, 62, 63, 64, 65, 66, 67, 69, 70, 71, 73, 75, 76,
   86, 87, 94, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 112, 113, 114, 115, 116,
-  117, 118,
+  117, 118, 119,
 ];
 
 const registeredIds = [];
@@ -614,11 +620,12 @@ defineCase({
   apply: (copy) => copy.remove(SKILLS_DIR),
   lines: [
     fail(3, SKILLS_GLOB, NO_FILES),
-    ...missing(5, [PLAN_DIR, IMPLEMENT_DIR, RESEARCH_DIR, REVIEW_DIR, COMMIT_DIR, PR_DIR, ATLASSIAN_DIR, AUDIT_DIR, PR_COMMENTS_DIR, DEBUG_DIR, FIX_DIR, HANDOFF_DIR, STYLE_DIR, STANDARDS_DIR]),
+    ...missing(5, [PLAN_DIR, IMPLEMENT_DIR, RESEARCH_DIR, REVIEW_DIR, COMMIT_DIR, PR_DIR, ATLASSIAN_DIR, AUDIT_DIR, PR_COMMENTS_DIR, DEBUG_DIR, FIX_DIR, HANDOFF_DIR, INSTALL_DIR, STYLE_DIR, STANDARDS_DIR]),
     ...missing(6, [RESEARCH_BRIEF]),
     ...missing(8, [STORAGE_PLAN, STORAGE_IMPLEMENT]),
     ...missing(9, [...TEMPLATE_FILES, ...STORAGE_LINK_FILES]),
     ...missing(10, [EXEC_DOC]),
+    fail(12, CODEX_AGENT_DIR, REASON_NO_AGENTS),
   ],
 });
 
@@ -642,7 +649,7 @@ defineCase({
   apply: (copy) => copy.removeMarkdownUnder(SKILLS_DIR),
   lines: [
     fail(3, SKILLS_GLOB, NO_FILES),
-    ...missing(5, [PLAN_SKILL, IMPLEMENT_SKILL, RESEARCH_SKILL, REVIEW_SKILL, COMMIT_SKILL, PR_SKILL, ATLASSIAN_SKILL, AUDIT_SKILL, PR_COMMENTS_SKILL, DEBUG_SKILL, FIX_SKILL, HANDOFF_SKILL, STYLE_SKILL, STANDARDS_SKILL]),
+    ...missing(5, [PLAN_SKILL, IMPLEMENT_SKILL, RESEARCH_SKILL, REVIEW_SKILL, COMMIT_SKILL, PR_SKILL, ATLASSIAN_SKILL, AUDIT_SKILL, PR_COMMENTS_SKILL, DEBUG_SKILL, FIX_SKILL, HANDOFF_SKILL, INSTALL_SKILL, STYLE_SKILL, STANDARDS_SKILL]),
     ...missing(6, [RESEARCH_BRIEF]),
     ...missing(8, [STORAGE_PLAN, STORAGE_IMPLEMENT]),
     ...missing(9, [...TEMPLATE_FILES, ...STORAGE_LINK_FILES]),
@@ -780,6 +787,13 @@ defineCase({
   fault: "plugin LICENSE copy differs from the root LICENSE",
   apply: (copy) => copy.append(PLUGIN_LICENSE, "extra line"),
   lines: [fail(11, PLUGIN_LICENSE, `differs from ${ROOT_LICENSE}`)],
+});
+
+defineCase({
+  id: 119,
+  fault: "a Codex agent file without a developer_instructions key",
+  apply: (copy) => copy.write(CODEX_AGENT_FILE, "name = \"ae-reviewer\"\ndescription = \"x\"\n"),
+  lines: [fail(12, CODEX_AGENT_FILE, MISSING_AGENT_KEY)],
 });
 
 test("every expected check case is defined exactly once", () => {

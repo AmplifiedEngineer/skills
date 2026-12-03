@@ -20,6 +20,7 @@ Call each skill with the command in the last column. The skills marked "Other sk
 | `debug` | You | Finds the root cause of a bug, failing test or unexpected behaviour before any code changes. | `/ae:debug` or `$debug` |
 | `fix` | You | Fixes one small, well-understood bug with a failing test first. Stops and points to `plan` when the fix grows. | `/ae:fix` or `$fix` |
 | `handoff` | You | Saves a session handoff to `.ae/handoff.md`, or loads it in a fresh session. | `/ae:handoff` or `$handoff` |
+| `install-agents` | You | Installs the ae Codex agents for parallel subagent work in Codex. | `/ae:install-agents` or `$install-agents` |
 | `writing-style` | Other skills | The plain, simple-English rules for any prose a person reads. | Not called directly |
 | `engineering-standards` | Other skills | Guard rails for code design, commits, PRs, testing and deployment. | Not called directly |
 
