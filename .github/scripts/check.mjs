@@ -20,7 +20,9 @@ const ROOT_LICENSE = "LICENSE";
 const PLUGIN_LICENSE = "plugins/ae/LICENSE";
 const SKILLS_DIR = "plugins/ae/skills";
 const SKILLS_GLOB = "plugins/ae/skills/**/*.md";
-const CODEX_AGENT_DIR = `${SKILLS_DIR}/install-agents/agents`;
+const INSTALL_SKILL_DIR = `${SKILLS_DIR}/install-agents`;
+const CODEX_AGENT_DIR = `${INSTALL_SKILL_DIR}/agents`;
+const INSTALL_SCRIPTS = [`${INSTALL_SKILL_DIR}/scripts/install.sh`, `${INSTALL_SKILL_DIR}/scripts/install.ps1`];
 const CODEX_AGENT_KEYS = ["name", "description", "developer_instructions"];
 const SKILL_NAMES = ["plan", "implement", "research", "review", "commit", "pull-request", "atlassian", "audit", "pr-comments", "debug", "fix", "handoff", "install-agents", "writing-style", "engineering-standards"];
 const SKILL_FILE = "SKILL.md";
@@ -511,11 +513,12 @@ function checkPluginFolder() {
 
 // Each Codex agent file must carry the keys Codex requires, and its name must match the file name.
 function checkCodexAgents() {
+  const out = INSTALL_SCRIPTS.filter((file) => !isFile(file)).map((file) => fail(CHECK_CODEX_AGENTS, file, REASON_MISSING_FILE));
   const files = visibleEntries(CODEX_AGENT_DIR).filter((name) => name.endsWith(".toml"));
   if (files.length === 0) {
-    return [fail(CHECK_CODEX_AGENTS, CODEX_AGENT_DIR, REASON_NO_AGENTS)];
+    out.push(fail(CHECK_CODEX_AGENTS, CODEX_AGENT_DIR, REASON_NO_AGENTS));
+    return out;
   }
-  const out = [];
   for (const entry of files) {
     const file = `${CODEX_AGENT_DIR}/${entry}`;
     const text = readText(file) ?? "";

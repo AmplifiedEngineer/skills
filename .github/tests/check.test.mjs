@@ -43,6 +43,8 @@ const HANDOFF_SKILL = "plugins/ae/skills/handoff/SKILL.md";
 const INSTALL_DIR = "plugins/ae/skills/install-agents";
 const INSTALL_SKILL = "plugins/ae/skills/install-agents/SKILL.md";
 const CODEX_AGENT_DIR = "plugins/ae/skills/install-agents/agents";
+const INSTALL_SH = "plugins/ae/skills/install-agents/scripts/install.sh";
+const INSTALL_PS1 = "plugins/ae/skills/install-agents/scripts/install.ps1";
 const REASON_NO_AGENTS = "no Codex agent files found";
 const STYLE_SKILL = "plugins/ae/skills/writing-style/SKILL.md";
 const STANDARDS_SKILL = "plugins/ae/skills/engineering-standards/SKILL.md";
@@ -128,7 +130,7 @@ const EXPECTED_CASE_IDS = [
   28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49,
   50, 51, 52, 53, 54, 55, 56, 57, 60, 61, 62, 63, 64, 65, 66, 67, 69, 70, 71, 73, 75, 76,
   86, 87, 94, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 112, 113, 114, 115, 116,
-  117, 118, 119,
+  117, 118, 119, 120,
 ];
 
 const registeredIds = [];
@@ -625,6 +627,7 @@ defineCase({
     ...missing(8, [STORAGE_PLAN, STORAGE_IMPLEMENT]),
     ...missing(9, [...TEMPLATE_FILES, ...STORAGE_LINK_FILES]),
     ...missing(10, [EXEC_DOC]),
+    ...missing(12, [INSTALL_SH, INSTALL_PS1]),
     fail(12, CODEX_AGENT_DIR, REASON_NO_AGENTS),
   ],
 });
@@ -794,6 +797,13 @@ defineCase({
   fault: "a Codex agent file without a developer_instructions key",
   apply: (copy) => copy.write(CODEX_AGENT_FILE, "name = \"ae-reviewer\"\ndescription = \"x\"\n"),
   lines: [fail(12, CODEX_AGENT_FILE, MISSING_AGENT_KEY)],
+});
+
+defineCase({
+  id: 120,
+  fault: "the PowerShell installer is missing from the install skill",
+  apply: (copy) => copy.remove(INSTALL_PS1),
+  lines: [fail(12, INSTALL_PS1, MISSING_FILE)],
 });
 
 test("every expected check case is defined exactly once", () => {

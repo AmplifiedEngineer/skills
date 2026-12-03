@@ -11,7 +11,7 @@ Copy the ae custom agents into Codex's agents folder. Run this once per machine,
 
 ## Steps
 
-1. Run `sh <skill-folder>/scripts/install.sh`, where `<skill-folder>` is the folder that holds this SKILL.md. Pass `--force` only when the user asks to replace agent files they edited.
+1. On macOS and Linux, run `sh <skill-folder>/scripts/install.sh`. On Windows, run `powershell -NoProfile -File <skill-folder>\scripts\install.ps1`. Here `<skill-folder>` is the folder that holds this SKILL.md. Pass `--force` (or `-Force` on Windows) only when the user asks to replace agent files they edited.
 2. Read the output. The script prints each file it installed, or each file it refused to replace. Report that list in one line per file.
 3. When the script refuses a file, name that file and ask the user whether to replace it. Do not pass `--force` on your own.
 4. Tell the user how to run them in parallel. Codex starts subagents only when asked. For example: "Spawn one ae-explorer per module in parallel, then summarize their answers."
