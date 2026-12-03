@@ -48,7 +48,9 @@ const PATH_SEPARATOR = path.delimiter;
 
 const REASON_NO_CLI = "CLI not found on PATH";
 const REASON_UNKNOWN_HOST = "unknown host";
-const REASON_SKILL_MISSING = "missing after install";
+const REASON_MISSING_AFTER_INSTALL = "missing after install";
+const AGENTS_SUBDIR = "agents";
+const PLUGIN_AGENT_FILES = ["explorer.md", "reviewer.md"];
 const DEV_FOLDERS = [".github", "evals"];
 const REASON_DEV_SHIPPED = "development folder shipped in the installed plugin:";
 const REASON_NOT_REMOVED = "temp folder not removed";
@@ -258,7 +260,15 @@ async function smokeHost(host, version) {
       configDir, CACHE_DIR, MARKETPLACE, PLUGIN, version, SKILLS_DIR, skill, SKILL_FILE,
     );
     if (isFile(skillFile)) continue;
-    fail(host, `skill ${skill} ${REASON_SKILL_MISSING}`);
+    fail(host, `skill ${skill} ${REASON_MISSING_AFTER_INSTALL}`);
+    missing = true;
+  }
+  for (const agent of PLUGIN_AGENT_FILES) {
+    const agentFile = path.join(
+      configDir, CACHE_DIR, MARKETPLACE, PLUGIN, version, AGENTS_SUBDIR, agent,
+    );
+    if (isFile(agentFile)) continue;
+    fail(host, `agent ${agent} ${REASON_MISSING_AFTER_INSTALL}`);
     missing = true;
   }
   // Only the plugin folder may ship, so no development folder can be in the installed copy.

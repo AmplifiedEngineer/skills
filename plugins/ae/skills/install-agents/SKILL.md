@@ -16,4 +16,4 @@ Copy the ae custom agents into Codex's agents folder. Run this once per machine,
 3. When the script refuses a file, name that file and ask the user whether to replace it. Do not pass `--force` on your own.
 4. Tell the user how to run them in parallel. Codex starts subagents only when asked. For example: "Spawn one ae-explorer per module in parallel, then summarize their answers."
 
-The agents are read-only by instruction. Codex does not let a custom agent set its own sandbox, so the agent files cannot enforce read-only the way the Claude Code agents do.
+The Codex agents are read-only by instruction only. Codex does not let a custom agent set its own sandbox. Claude Code loads the ae agents from the plugin itself, so this skill is for Codex only.

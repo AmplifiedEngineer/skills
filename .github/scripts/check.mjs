@@ -24,6 +24,8 @@ const INSTALL_SKILL_DIR = `${SKILLS_DIR}/install-agents`;
 const CODEX_AGENT_DIR = `${INSTALL_SKILL_DIR}/agents`;
 const INSTALL_SCRIPTS = [`${INSTALL_SKILL_DIR}/scripts/install.sh`, `${INSTALL_SKILL_DIR}/scripts/install.ps1`];
 const CODEX_AGENT_KEYS = ["name", "description", "developer_instructions"];
+const CLAUDE_AGENT_DIR = `${PLUGIN_DIR}/agents`;
+const CLAUDE_AGENT_KEYS = ["name", "description"];
 const SKILL_NAMES = ["plan", "implement", "research", "review", "commit", "pull-request", "atlassian", "audit", "pr-comments", "debug", "fix", "handoff", "install-agents", "writing-style", "engineering-standards"];
 const SKILL_FILE = "SKILL.md";
 const OLD_NAME_PATTERN =
@@ -67,12 +69,14 @@ const CHECK_TEMPLATES = 9;
 const CHECK_EXECUTION = 10;
 const CHECK_PLUGIN_FOLDER = 11;
 const CHECK_CODEX_AGENTS = 12;
+const CHECK_CLAUDE_AGENTS = 13;
 
 const REASON_INVALID_JSON = "invalid JSON";
 const REASON_MISSING_FILE = "missing file";
 const REASON_AGENT_KEY = "is missing a required key:";
 const REASON_AGENT_NAME = "name does not match the file name";
 const REASON_NO_AGENTS = "no Codex agent files found";
+const REASON_NO_CLAUDE_AGENTS = "no Claude agent files found";
 const REASON_NAME_MISMATCH = "name mismatch with";
 const REASON_VERSION_MISMATCH = "version mismatch with";
 const REASON_BROKEN_LINK = "broken link";
@@ -535,6 +539,38 @@ function checkCodexAgents() {
   return out;
 }
 
+// The lines between a leading `---` fence and the next one, or [] when the file has no such block.
+function frontmatterLines(text) {
+  const lines = text.split("\n");
+  if (lines[0] !== FRONTMATTER_FENCE) return [];
+  const end = lines.indexOf(FRONTMATTER_FENCE, 1);
+  return end === -1 ? [] : lines.slice(1, end);
+}
+
+// Each Claude agent file must open with frontmatter that has the required keys,
+// and its name must match the file name.
+function checkClaudeAgents() {
+  const files = visibleEntries(CLAUDE_AGENT_DIR).filter((name) => name.endsWith(MARKDOWN_SUFFIX));
+  if (files.length === 0) {
+    return [fail(CHECK_CLAUDE_AGENTS, CLAUDE_AGENT_DIR, REASON_NO_CLAUDE_AGENTS)];
+  }
+  const out = [];
+  for (const entry of files) {
+    const file = `${CLAUDE_AGENT_DIR}/${entry}`;
+    const block = frontmatterLines(readText(file) ?? "");
+    for (const key of CLAUDE_AGENT_KEYS) {
+      if (!block.some((line) => line.startsWith(`${key}:`))) {
+        out.push(fail(CHECK_CLAUDE_AGENTS, file, `${REASON_AGENT_KEY} ${key}`));
+      }
+    }
+    const name = block.find((line) => line.startsWith(NAME_KEY_PREFIX))?.slice(NAME_KEY_PREFIX.length).trim();
+    if (name !== undefined && `${name}${MARKDOWN_SUFFIX}` !== entry) {
+      out.push(fail(CHECK_CLAUDE_AGENTS, file, REASON_AGENT_NAME));
+    }
+  }
+  return out;
+}
+
 const CHECKS = [
   checkJsonParses,
   checkManifests,
@@ -549,6 +585,7 @@ const CHECKS = [
   checkExecutionPhrases,
   checkPluginFolder,
   checkCodexAgents,
+  checkClaudeAgents,
 ];
 
 function main() {
