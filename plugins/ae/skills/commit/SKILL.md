@@ -30,7 +30,7 @@ Before you write the message, load the writing-style skill: `ae:writing-style` i
    - The summary names the behavior the diff changes, with the nouns the diff uses. Examples: `fix(debug): count hypothesis tests per problem` and `feat(evals): stop the runner at the usage cap`.
    - Rewrite the header when it would still fit a different diff to the same files. Never write `update files`, `commit files`, `update <name>`, `changes`, `misc`, `wip`, `cleanup`, `fix stuff` or a close form of any of them.
    - Pick the type from what the change does, then from what the files are. Only docs files is `docs`, only tests is `test`, only CI files is `ci`, a dependency bump is `build` or `chore`, and a change that restructures code and keeps behavior is `refactor`.
-   - A `.md` file under `plugins/ae/skills/` ships with the plugin, so it is not a docs-only change. Its type follows the behavior it changes, usually `fix` or `feat`.
+   - A Markdown file that ships as product behavior, such as a skill, prompt or agent file, is not a docs-only change. Its type follows the behavior it changes, usually `fix` or `feat`.
    - A ticket key (such as `PROJ-123`) found in the branch name, the plan or the request is the scope. Do not invent one. With none, use a module name or no scope.
    - Body only when the why is not obvious: one or two sentences, or up to 3 bullets that start with a verb. Do not list every file.
    - Add `BREAKING CHANGE: <what changed>. <migration step>.` with a `!` before the colon in the header, and `Refs: #<issue>`, only when they apply.
