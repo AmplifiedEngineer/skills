@@ -8,6 +8,18 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import {
+  AGENT_DIR,
+  AGENT_SOURCE_SUFFIX,
+  AGENT_TARGET_SUFFIX,
+  CODEX_NAME_PREFIX,
+  REQUIRED_FIELDS,
+  agentSources,
+  codexFileFor,
+  renderCodexAgent,
+  splitFrontmatter,
+  visibleEntries,
+} from "./codex-agents.mjs";
 
 const ROOT_PLUGIN = "plugins/ae/plugin.json";
 const CLAUDE_PLUGIN = "plugins/ae/.claude-plugin/plugin.json";
@@ -20,7 +32,14 @@ const ROOT_LICENSE = "LICENSE";
 const PLUGIN_LICENSE = "plugins/ae/LICENSE";
 const SKILLS_DIR = "plugins/ae/skills";
 const SKILLS_GLOB = "plugins/ae/skills/**/*.md";
-const SKILL_NAMES = ["plan", "implement", "research", "review", "commit", "pull-request", "atlassian", "audit", "pr-comments", "debug", "fix", "handoff", "writing-style", "engineering-standards"];
+const INSTALL_SKILL_DIR = `${SKILLS_DIR}/install-agents`;
+// Each installer and the exact line that sets its prefix, which must match the generated names.
+const INSTALL_PREFIX_ASSIGNMENTS = [
+  [`${INSTALL_SKILL_DIR}/scripts/install.sh`, `prefix="${CODEX_NAME_PREFIX}"`],
+  [`${INSTALL_SKILL_DIR}/scripts/install.ps1`, `$prefix = '${CODEX_NAME_PREFIX}'`],
+];
+const BUILD_AGENTS_COMMAND = "node .github/scripts/build-agents.mjs";
+const SKILL_NAMES = ["plan", "implement", "research", "review", "commit", "pull-request", "atlassian", "audit", "pr-comments", "debug", "fix", "handoff", "install-agents", "writing-style", "engineering-standards"];
 const SKILL_FILE = "SKILL.md";
 const OLD_NAME_PATTERN =
   /engineering[ -](architect|implementation|context)|\b(planner|implementer|researcher)\b/gi;
@@ -62,9 +81,17 @@ const CHECK_STORAGE_COPIES = 8;
 const CHECK_TEMPLATES = 9;
 const CHECK_EXECUTION = 10;
 const CHECK_PLUGIN_FOLDER = 11;
+const CHECK_CODEX_AGENTS = 12;
+const CHECK_CLAUDE_AGENTS = 13;
 
 const REASON_INVALID_JSON = "invalid JSON";
 const REASON_MISSING_FILE = "missing file";
+const REASON_AGENT_KEY = "is missing a required key:";
+const REASON_AGENT_NAME = "name does not match the file name";
+const REASON_AGENT_STALE = `differs from its Markdown source, run ${BUILD_AGENTS_COMMAND}`;
+const REASON_AGENT_ORPHAN = "has no Markdown source of the same name";
+const REASON_PREFIX_MISSING = "does not set the agent prefix with";
+const REASON_NO_CLAUDE_AGENTS = "no Claude agent files found";
 const REASON_NAME_MISMATCH = "name mismatch with";
 const REASON_VERSION_MISMATCH = "version mismatch with";
 const REASON_BROKEN_LINK = "broken link";
@@ -364,17 +391,6 @@ function checkSkills() {
   return out;
 }
 
-// Sorted entry names, leaving out names that start with a dot.
-function visibleEntries(dir) {
-  try {
-    return readdirSync(dir)
-      .filter((name) => !name.startsWith("."))
-      .sort();
-  } catch {
-    return [];
-  }
-}
-
 function checkResearchBrief() {
   const file = RESEARCH_BRIEF;
   if (!isFile(file)) return [fail(CHECK_RESEARCH, file, REASON_MISSING_FILE)];
@@ -503,6 +519,61 @@ function checkPluginFolder() {
   return out;
 }
 
+// Each agent's Codex TOML must match what build-agents.mjs generates from its Markdown file, so
+// both hosts run the same instructions. A TOML file with no Markdown source is a leftover.
+function checkCodexAgents() {
+  const out = [];
+  for (const [file, assignment] of INSTALL_PREFIX_ASSIGNMENTS) {
+    if (!isFile(file)) out.push(fail(CHECK_CODEX_AGENTS, file, REASON_MISSING_FILE));
+    else if (!(readText(file) ?? "").includes(assignment)) {
+      out.push(fail(CHECK_CODEX_AGENTS, file, `${REASON_PREFIX_MISSING} ${assignment}`));
+    }
+  }
+  const entries = visibleEntries(AGENT_DIR);
+  for (const entry of agentSources(AGENT_DIR)) {
+    const source = `${AGENT_DIR}/${entry}`;
+    const target = `${AGENT_DIR}/${codexFileFor(entry)}`;
+    let expected;
+    try {
+      expected = renderCodexAgent(readText(source) ?? "");
+    } catch (error) {
+      out.push(fail(CHECK_CODEX_AGENTS, source, error instanceof Error ? error.message : String(error)));
+      continue;
+    }
+    if (!isFile(target)) out.push(fail(CHECK_CODEX_AGENTS, target, REASON_MISSING_FILE));
+    else if (readText(target) !== expected) out.push(fail(CHECK_CODEX_AGENTS, target, REASON_AGENT_STALE));
+  }
+  for (const entry of entries.filter((name) => name.endsWith(AGENT_TARGET_SUFFIX))) {
+    const source = `${entry.slice(0, -AGENT_TARGET_SUFFIX.length)}${AGENT_SOURCE_SUFFIX}`;
+    if (!entries.includes(source)) out.push(fail(CHECK_CODEX_AGENTS, `${AGENT_DIR}/${entry}`, REASON_AGENT_ORPHAN));
+  }
+  return out;
+}
+
+// Each Claude agent file must open with frontmatter that has the required keys,
+// and its name must match the file name.
+function checkClaudeAgents() {
+  const files = agentSources(AGENT_DIR);
+  if (files.length === 0) {
+    return [fail(CHECK_CLAUDE_AGENTS, AGENT_DIR, REASON_NO_CLAUDE_AGENTS)];
+  }
+  const out = [];
+  for (const entry of files) {
+    const file = `${AGENT_DIR}/${entry}`;
+    const block = splitFrontmatter(readText(file) ?? "")?.block ?? [];
+    for (const key of REQUIRED_FIELDS) {
+      if (!block.some((line) => line.startsWith(`${key}:`))) {
+        out.push(fail(CHECK_CLAUDE_AGENTS, file, `${REASON_AGENT_KEY} ${key}`));
+      }
+    }
+    const name = block.find((line) => line.startsWith(NAME_KEY_PREFIX))?.slice(NAME_KEY_PREFIX.length).trim();
+    if (name !== undefined && `${name}${AGENT_SOURCE_SUFFIX}` !== entry) {
+      out.push(fail(CHECK_CLAUDE_AGENTS, file, REASON_AGENT_NAME));
+    }
+  }
+  return out;
+}
+
 const CHECKS = [
   checkJsonParses,
   checkManifests,
@@ -516,6 +587,8 @@ const CHECKS = [
   checkStorageLinks,
   checkExecutionPhrases,
   checkPluginFolder,
+  checkCodexAgents,
+  checkClaudeAgents,
 ];
 
 function main() {

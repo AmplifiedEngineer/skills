@@ -20,6 +20,7 @@ Call each skill with the command in the last column. The skills marked "Other sk
 | `debug` | You | Finds the root cause of a bug, failing test or unexpected behaviour before any code changes. | `/ae:debug` or `$debug` |
 | `fix` | You | Fixes one small, well-understood bug with a failing test first. Stops and points to `plan` when the fix grows. | `/ae:fix` or `$fix` |
 | `handoff` | You | Saves a session handoff to `.ae/handoff.md`, or loads it in a fresh session. | `/ae:handoff` or `$handoff` |
+| `install-agents` | You, in Codex | Installs the ae agents into Codex. Claude Code gets them from the plugin, so it does not need this skill. | `$install-agents` |
 | `writing-style` | Other skills | The plain, simple-English rules for any prose a person reads. | Not called directly |
 | `engineering-standards` | Other skills | Guard rails for code design, commits, PRs, testing and deployment. | Not called directly |
 
@@ -39,6 +40,12 @@ codex plugin marketplace add amplifiedengineer/skills
 codex plugin add ae@amplifiedengineer
 ```
 
+## Agents
+
+The plugin ships ten subagents in `plugins/ae/agents/`: explorer, reviewer, cheap-checker, review-triage, critic, fact-checker, test-reviewer, writer, auditor and builder. Each one runs in its own context with its own model and effort. Claude Code loads them from the plugin as `ae:<name>`. Codex cannot load agents from a plugin, so run `$install-agents` once in Codex, and again after each plugin update. It installs them as `ae-<name>`.
+
+Each agent has one Markdown file and a Codex TOML file generated from it. Edit the Markdown file, then run `node .github/scripts/build-agents.mjs`.
+
 ## Manual install
 
 Copy `plugins/ae/skills/<name>/` into one of these locations:
@@ -47,7 +54,7 @@ Copy `plugins/ae/skills/<name>/` into one of these locations:
 - Codex, project-level: `.agents/skills/<name>/`
 - Codex, user-level: `~/.agents/skills/<name>/`
 
-The shared `SKILL.md` and supporting files work in both hosts. The `agents/openai.yaml` file is optional Codex UI metadata.
+The shared `SKILL.md` and supporting files work in both hosts. The `agents/openai.yaml` file is optional Codex UI metadata. The `install-agents` skill works only from a full plugin install, because it reads the plugin's `agents` folder.
 
 ## Releases
 

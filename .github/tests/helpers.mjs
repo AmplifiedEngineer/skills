@@ -167,7 +167,7 @@ const STUB_SHEBANG = "#!/usr/bin/env node";
 const PATH_SEPARATOR = path.delimiter;
 
 /**
- * @typedef {"allfail" | "install-fails" | "partial" | "full" | "block" | "stubborn" | "bigfail" | "shipdev"} StubMode
+ * @typedef {"allfail" | "install-fails" | "partial" | "noagents" | "full" | "block" | "stubborn" | "bigfail" | "shipdev"} StubMode
  */
 
 /**
@@ -213,9 +213,13 @@ function installSkills(skills) {
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, "SKILL.md"), "# " + skill + "\n");
   }
+  const root = path.join(configDir, "plugins", "cache", options.marketplace, options.plugin,
+    manifest.version);
+  if (options.mode !== "noagents") {
+    fs.cpSync(path.join(options.repoRoot, "plugins", "ae", "agents"), path.join(root, "agents"),
+      { recursive: true });
+  }
   if (options.mode === "shipdev") {
-    const root = path.join(configDir, "plugins", "cache", options.marketplace, options.plugin,
-      manifest.version);
     fs.mkdirSync(path.join(root, ".github", "workflows"), { recursive: true });
     fs.mkdirSync(path.join(root, "evals"), { recursive: true });
   }
@@ -261,6 +265,9 @@ function run() {
   if (options.mode === "partial") {
     say(options.marker + "\n");
     installSkills(options.partialSkills);
+  } else if (options.mode === "noagents") {
+    say(options.marker + "\n");
+    installSkills(options.fullSkills);
   } else if (options.mode === "full" || options.mode === "shipdev") {
     installSkills(options.fullSkills);
   } else {
