@@ -23,6 +23,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { AGENT_DIR, visibleEntries } from "./codex-agents.mjs";
 
 const HOST_SPECS = {
   claude: { configVar: "CLAUDE_CONFIG_DIR", installWords: "plugin install" },
@@ -50,7 +51,6 @@ const REASON_NO_CLI = "CLI not found on PATH";
 const REASON_UNKNOWN_HOST = "unknown host";
 const REASON_MISSING_AFTER_INSTALL = "missing after install";
 const AGENTS_SUBDIR = "agents";
-const PLUGIN_AGENT_DIR = "plugins/ae/agents";
 const DEV_FOLDERS = [".github", "evals"];
 const REASON_DEV_SHIPPED = "development folder shipped in the installed plugin:";
 const REASON_NOT_REMOVED = "temp folder not removed";
@@ -264,10 +264,7 @@ async function smokeHost(host, version) {
     missing = true;
   }
   // Every agent file in the repo, Markdown and TOML alike, must reach the installed copy.
-  const agents = readdirSync(path.join(repo, PLUGIN_AGENT_DIR))
-    .filter((name) => !name.startsWith("."))
-    .sort();
-  for (const agent of agents) {
+  for (const agent of visibleEntries(path.join(repo, AGENT_DIR))) {
     const agentFile = path.join(
       configDir, CACHE_DIR, MARKETPLACE, PLUGIN, version, AGENTS_SUBDIR, agent,
     );

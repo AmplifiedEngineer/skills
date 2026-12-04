@@ -1,5 +1,6 @@
-# Copies the ae Codex agents into Codex's agent folder. A file that differs from the shipped copy is
-# kept unless -Force is given, so a user's own edits are not replaced by accident.
+# Copies the ae Codex agents into Codex's agent folder. It keeps a copy of each file it installs, so
+# on the next run it can tell an older shipped version (replaced) from a user's edit (kept unless
+# -Force). Agents that no longer ship are removed when the user has not edited them.
 # Runs on Windows PowerShell 5.1 and PowerShell 7.
 [CmdletBinding()]
 param([switch]$Force)
@@ -7,6 +8,7 @@ param([switch]$Force)
 $ErrorActionPreference = 'Stop'
 
 # Codex reads every agent from one shared folder, so the prefix keeps ours apart from the user's.
+# check.mjs fails when this differs from CODEX_NAME_PREFIX in .github/scripts/codex-agents.mjs.
 $prefix = 'ae-'
 $pluginRoot = Join-Path $PSScriptRoot (Join-Path '..' (Join-Path '..' '..'))
 $source = Join-Path $pluginRoot 'agents'
@@ -16,18 +18,41 @@ if (-not (Test-Path -Path $source -PathType Container)) {
 }
 $codexHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }
 $dest = Join-Path $codexHome 'agents'
-New-Item -ItemType Directory -Force -Path $dest | Out-Null
+$recordDir = Join-Path $codexHome 'ae-agents-installed'
+New-Item -ItemType Directory -Force -Path $dest, $recordDir | Out-Null
+
+function Test-SameFile([string]$a, [string]$b) {
+    (Test-Path $a) -and (Test-Path $b) -and ((Get-FileHash $a).Hash -eq (Get-FileHash $b).Hash)
+}
+
+# True when the user changed the installed file since this script last wrote it.
+function Test-Edited([string]$target, [string]$record) {
+    (Test-Path $target) -and -not (Test-SameFile $target $record)
+}
 
 $status = 0
 foreach ($file in Get-ChildItem -Path $source -Filter '*.toml') {
-    $target = Join-Path $dest ($prefix + $file.Name)
-    $differs = (Test-Path $target) -and ((Get-FileHash $file.FullName).Hash -ne (Get-FileHash $target).Hash)
-    if ($differs -and -not $Force) {
-        [Console]::Error.WriteLine("refused: $target differs from the shipped agent. Run with -Force to replace it.")
+    $name = $prefix + $file.Name
+    $target = Join-Path $dest $name
+    $record = Join-Path $recordDir $name
+    if (-not (Test-SameFile $file.FullName $target) -and (Test-Edited $target $record) -and -not $Force) {
+        [Console]::Error.WriteLine("refused: $target was edited. Run with -Force to replace it.")
         $status = 1
         continue
     }
     Copy-Item -Path $file.FullName -Destination $target -Force
+    Copy-Item -Path $file.FullName -Destination $record -Force
     Write-Output "installed: $target"
+}
+
+foreach ($record in Get-ChildItem -Path $recordDir -Filter "$prefix*.toml") {
+    if (Test-Path (Join-Path $source $record.Name.Substring($prefix.Length))) { continue }
+    $target = Join-Path $dest $record.Name
+    if ((Test-Edited $target $record.FullName) -and -not $Force) {
+        [Console]::Error.WriteLine("kept: $target no longer ships but was edited. Delete it by hand or run with -Force.")
+        continue
+    }
+    Remove-Item -Path $target, $record.FullName -Force -ErrorAction SilentlyContinue
+    Write-Output "removed: $target"
 }
 exit $status

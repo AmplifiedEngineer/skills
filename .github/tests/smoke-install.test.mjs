@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
+import { AGENT_DIR, visibleEntries } from "../scripts/codex-agents.mjs";
 import {
   REPO_ROOT,
   STUB_LOG_MARKER,
@@ -55,11 +56,9 @@ const INSTALL_ARGS = {
 const CLAUDE_MISSING = "FAIL host=claude: claude CLI not found on PATH";
 const CODEX_MISSING = "FAIL host=codex: codex CLI not found on PATH";
 const SKILL_MISSING = "skill review missing after install";
-const PLUGIN_AGENT_DIR = path.join(REPO_ROOT, "plugins/ae/agents");
-const AGENTS_MISSING = readdirSync(PLUGIN_AGENT_DIR)
-  .filter((name) => !name.startsWith("."))
-  .sort()
-  .map((name) => `FAIL host=claude: agent ${name} missing after install`);
+const AGENTS_MISSING = visibleEntries(path.join(REPO_ROOT, AGENT_DIR)).map(
+  (name) => `FAIL host=claude: agent ${name} missing after install`,
+);
 
 const EXPECTED_CASE_IDS = [20, 21, 58, 59, 74, 77, 78, 80, 81, 82, 83, 84, 85, 93, 95, 96, 110, 111, 128];
 
