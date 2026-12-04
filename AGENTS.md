@@ -10,6 +10,9 @@ Only the `plugins/ae/` folder ships to people who install the plugin. Checks, te
 - `plugins/ae/plugin.json`: the Codex plugin manifest.
 - `plugins/ae/.claude-plugin/plugin.json`: the Claude Code plugin manifest, same name and version.
 - `plugins/ae/skills/`: one directory per skill, each with a `SKILL.md`.
+- `plugins/ae/agents/`: one `<name>.md` per subagent, the source for both hosts, and a generated `<name>.toml` beside it for Codex. Both hosts name each agent `ae:<name>`.
+
+Never edit a `plugins/ae/agents/*.toml` file by hand. Edit the `.md` file, then run `node .github/scripts/build-agents.mjs` and commit both files. The check fails when a TOML file differs from the generated output.
 - `plugins/ae/LICENSE`: a copy of the root `LICENSE`, so the installed plugin carries its licence. The check fails if the two differ.
 - `.claude-plugin/marketplace.json`: the Claude Code marketplace, name `amplifiedengineer`. Its plugin source is `./plugins/ae`.
 - `.agents/plugins/marketplace.json`: the Codex marketplace, same name and the same source.

@@ -42,9 +42,9 @@ codex plugin add ae@amplifiedengineer
 
 ## Agents
 
-The plugin ships ten subagents in `plugins/ae/agents/`: explorer, reviewer, cheap-checker, review-triage, critic, fact-checker, test-reviewer, writer, auditor and builder. Each one runs in its own context with its own model and effort. Claude Code loads them from the plugin as `ae:<name>`. Codex cannot load agents from a plugin, so run `$install-agents` once in Codex, and again after each plugin update. It installs them as `ae-<name>`.
+The plugin ships ten subagents in `plugins/ae/agents/`: explorer, reviewer, cheap-checker, review-triage, critic, fact-checker, test-reviewer, writer, auditor and builder. Each one runs in its own context with its own model and effort. Claude Code loads them from the plugin as `ae:<name>`. Codex cannot load agents from a plugin, so run `$install-agents` once in Codex, and again after each plugin update. It installs them with the same `ae:<name>` names, in files named `ae-<name>.toml`.
 
-Each agent has one Markdown file and a Codex TOML file generated from it. Edit the Markdown file, then run `node .github/scripts/build-agents.mjs`.
+Each agent has one Markdown file and a Codex TOML file generated from it. Edit only the Markdown file, then run `node .github/scripts/build-agents.mjs`. Never edit a TOML file by hand: the check fails when it differs from the generated output.
 
 ## Manual install
 
