@@ -13,7 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, test } from "node:test";
-import { AGENT_DIR, AGENT_TARGET_SUFFIX, CODEX_NAME_PREFIX } from "../scripts/codex-agents.mjs";
+import { AGENT_DIR, AGENT_TARGET_SUFFIX, INSTALL_FILE_PREFIX } from "../scripts/codex-agents.mjs";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../..");
 const SCRIPTS_DIR = "plugins/ae/skills/install-agents/scripts";
@@ -70,7 +70,7 @@ function shippedNames(box) {
 }
 
 function installedFile(box, name) {
-  return path.join(box.installed, `${CODEX_NAME_PREFIX}${name}`);
+  return path.join(box.installed, `${INSTALL_FILE_PREFIX}${name}`);
 }
 
 for (const shell of SHELLS) {
@@ -84,7 +84,7 @@ for (const shell of SHELLS) {
 
       // Assert
       assert.equal(result.status, EXIT_OK, result.stderr);
-      const expected = shippedNames(box).map((name) => `${CODEX_NAME_PREFIX}${name}`);
+      const expected = shippedNames(box).map((name) => `${INSTALL_FILE_PREFIX}${name}`);
       assert.deepEqual(readdirSync(box.installed).sort(), expected);
     });
 

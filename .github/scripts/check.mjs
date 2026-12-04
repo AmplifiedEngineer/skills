@@ -12,7 +12,7 @@ import {
   AGENT_DIR,
   AGENT_SOURCE_SUFFIX,
   AGENT_TARGET_SUFFIX,
-  CODEX_NAME_PREFIX,
+  INSTALL_FILE_PREFIX,
   REQUIRED_FIELDS,
   agentSources,
   codexFileFor,
@@ -35,8 +35,8 @@ const SKILLS_GLOB = "plugins/ae/skills/**/*.md";
 const INSTALL_SKILL_DIR = `${SKILLS_DIR}/install-agents`;
 // Each installer and the exact line that sets its prefix, which must match the generated names.
 const INSTALL_PREFIX_ASSIGNMENTS = [
-  [`${INSTALL_SKILL_DIR}/scripts/install.sh`, `prefix="${CODEX_NAME_PREFIX}"`],
-  [`${INSTALL_SKILL_DIR}/scripts/install.ps1`, `$prefix = '${CODEX_NAME_PREFIX}'`],
+  [`${INSTALL_SKILL_DIR}/scripts/install.sh`, `prefix="${INSTALL_FILE_PREFIX}"`],
+  [`${INSTALL_SKILL_DIR}/scripts/install.ps1`, `$prefix = '${INSTALL_FILE_PREFIX}'`],
 ];
 const BUILD_AGENTS_COMMAND = "node .github/scripts/build-agents.mjs";
 const SKILL_NAMES = ["plan", "implement", "research", "review", "commit", "pull-request", "atlassian", "audit", "pr-comments", "debug", "fix", "handoff", "install-agents", "writing-style", "engineering-standards"];
