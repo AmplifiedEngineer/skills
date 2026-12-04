@@ -50,7 +50,7 @@ const REASON_NO_CLI = "CLI not found on PATH";
 const REASON_UNKNOWN_HOST = "unknown host";
 const REASON_MISSING_AFTER_INSTALL = "missing after install";
 const AGENTS_SUBDIR = "agents";
-const PLUGIN_AGENT_FILES = ["explorer.md", "reviewer.md"];
+const PLUGIN_AGENT_DIR = "plugins/ae/agents";
 const DEV_FOLDERS = [".github", "evals"];
 const REASON_DEV_SHIPPED = "development folder shipped in the installed plugin:";
 const REASON_NOT_REMOVED = "temp folder not removed";
@@ -263,7 +263,11 @@ async function smokeHost(host, version) {
     fail(host, `skill ${skill} ${REASON_MISSING_AFTER_INSTALL}`);
     missing = true;
   }
-  for (const agent of PLUGIN_AGENT_FILES) {
+  // Every agent file in the repo, Markdown and TOML alike, must reach the installed copy.
+  const agents = readdirSync(path.join(repo, PLUGIN_AGENT_DIR))
+    .filter((name) => !name.startsWith("."))
+    .sort();
+  for (const agent of agents) {
     const agentFile = path.join(
       configDir, CACHE_DIR, MARKETPLACE, PLUGIN, version, AGENTS_SUBDIR, agent,
     );

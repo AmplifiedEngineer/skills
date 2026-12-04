@@ -8,6 +8,13 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import {
+  AGENT_DIR,
+  AGENT_SOURCE_SUFFIX,
+  AGENT_TARGET_SUFFIX,
+  codexFileFor,
+  renderCodexAgent,
+} from "./codex-agents.mjs";
 
 const ROOT_PLUGIN = "plugins/ae/plugin.json";
 const CLAUDE_PLUGIN = "plugins/ae/.claude-plugin/plugin.json";
@@ -21,11 +28,9 @@ const PLUGIN_LICENSE = "plugins/ae/LICENSE";
 const SKILLS_DIR = "plugins/ae/skills";
 const SKILLS_GLOB = "plugins/ae/skills/**/*.md";
 const INSTALL_SKILL_DIR = `${SKILLS_DIR}/install-agents`;
-const CODEX_AGENT_DIR = `${INSTALL_SKILL_DIR}/agents`;
 const INSTALL_SCRIPTS = [`${INSTALL_SKILL_DIR}/scripts/install.sh`, `${INSTALL_SKILL_DIR}/scripts/install.ps1`];
-const CODEX_AGENT_KEYS = ["name", "description", "developer_instructions"];
-const CLAUDE_AGENT_DIR = `${PLUGIN_DIR}/agents`;
 const CLAUDE_AGENT_KEYS = ["name", "description"];
+const BUILD_AGENTS_COMMAND = "node .github/scripts/build-agents.mjs";
 const SKILL_NAMES = ["plan", "implement", "research", "review", "commit", "pull-request", "atlassian", "audit", "pr-comments", "debug", "fix", "handoff", "install-agents", "writing-style", "engineering-standards"];
 const SKILL_FILE = "SKILL.md";
 const OLD_NAME_PATTERN =
@@ -75,7 +80,8 @@ const REASON_INVALID_JSON = "invalid JSON";
 const REASON_MISSING_FILE = "missing file";
 const REASON_AGENT_KEY = "is missing a required key:";
 const REASON_AGENT_NAME = "name does not match the file name";
-const REASON_NO_AGENTS = "no Codex agent files found";
+const REASON_AGENT_STALE = `differs from its Markdown source, run ${BUILD_AGENTS_COMMAND}`;
+const REASON_AGENT_ORPHAN = "has no Markdown source of the same name";
 const REASON_NO_CLAUDE_AGENTS = "no Claude agent files found";
 const REASON_NAME_MISMATCH = "name mismatch with";
 const REASON_VERSION_MISMATCH = "version mismatch with";
@@ -515,26 +521,27 @@ function checkPluginFolder() {
   return out;
 }
 
-// Each Codex agent file must carry the keys Codex requires, and its name must match the file name.
+// Each agent's Codex TOML must match what build-agents.mjs generates from its Markdown file, so
+// both hosts run the same instructions. A TOML file with no Markdown source is a leftover.
 function checkCodexAgents() {
   const out = INSTALL_SCRIPTS.filter((file) => !isFile(file)).map((file) => fail(CHECK_CODEX_AGENTS, file, REASON_MISSING_FILE));
-  const files = visibleEntries(CODEX_AGENT_DIR).filter((name) => name.endsWith(".toml"));
-  if (files.length === 0) {
-    out.push(fail(CHECK_CODEX_AGENTS, CODEX_AGENT_DIR, REASON_NO_AGENTS));
-    return out;
+  const entries = visibleEntries(AGENT_DIR);
+  for (const entry of entries.filter((name) => name.endsWith(AGENT_SOURCE_SUFFIX))) {
+    const source = `${AGENT_DIR}/${entry}`;
+    const target = `${AGENT_DIR}/${codexFileFor(entry)}`;
+    let expected;
+    try {
+      expected = renderCodexAgent(readText(source) ?? "");
+    } catch (error) {
+      out.push(fail(CHECK_CODEX_AGENTS, source, error instanceof Error ? error.message : String(error)));
+      continue;
+    }
+    if (!isFile(target)) out.push(fail(CHECK_CODEX_AGENTS, target, REASON_MISSING_FILE));
+    else if (readText(target) !== expected) out.push(fail(CHECK_CODEX_AGENTS, target, REASON_AGENT_STALE));
   }
-  for (const entry of files) {
-    const file = `${CODEX_AGENT_DIR}/${entry}`;
-    const text = readText(file) ?? "";
-    for (const key of CODEX_AGENT_KEYS) {
-      if (!new RegExp(`^${key} = `, "m").test(text)) {
-        out.push(fail(CHECK_CODEX_AGENTS, file, `${REASON_AGENT_KEY} ${key}`));
-      }
-    }
-    const name = text.match(/^name = "(.*)"$/m)?.[1];
-    if (name !== undefined && `${name}.toml` !== entry) {
-      out.push(fail(CHECK_CODEX_AGENTS, file, REASON_AGENT_NAME));
-    }
+  for (const entry of entries.filter((name) => name.endsWith(AGENT_TARGET_SUFFIX))) {
+    const source = `${entry.slice(0, -AGENT_TARGET_SUFFIX.length)}${AGENT_SOURCE_SUFFIX}`;
+    if (!entries.includes(source)) out.push(fail(CHECK_CODEX_AGENTS, `${AGENT_DIR}/${entry}`, REASON_AGENT_ORPHAN));
   }
   return out;
 }
@@ -550,13 +557,13 @@ function frontmatterLines(text) {
 // Each Claude agent file must open with frontmatter that has the required keys,
 // and its name must match the file name.
 function checkClaudeAgents() {
-  const files = visibleEntries(CLAUDE_AGENT_DIR).filter((name) => name.endsWith(MARKDOWN_SUFFIX));
+  const files = visibleEntries(AGENT_DIR).filter((name) => name.endsWith(MARKDOWN_SUFFIX));
   if (files.length === 0) {
-    return [fail(CHECK_CLAUDE_AGENTS, CLAUDE_AGENT_DIR, REASON_NO_CLAUDE_AGENTS)];
+    return [fail(CHECK_CLAUDE_AGENTS, AGENT_DIR, REASON_NO_CLAUDE_AGENTS)];
   }
   const out = [];
   for (const entry of files) {
-    const file = `${CLAUDE_AGENT_DIR}/${entry}`;
+    const file = `${AGENT_DIR}/${entry}`;
     const block = frontmatterLines(readText(file) ?? "");
     for (const key of CLAUDE_AGENT_KEYS) {
       if (!block.some((line) => line.startsWith(`${key}:`))) {

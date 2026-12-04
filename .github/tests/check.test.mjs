@@ -42,10 +42,8 @@ const FIX_SKILL = "plugins/ae/skills/fix/SKILL.md";
 const HANDOFF_SKILL = "plugins/ae/skills/handoff/SKILL.md";
 const INSTALL_DIR = "plugins/ae/skills/install-agents";
 const INSTALL_SKILL = "plugins/ae/skills/install-agents/SKILL.md";
-const CODEX_AGENT_DIR = "plugins/ae/skills/install-agents/agents";
 const INSTALL_SH = "plugins/ae/skills/install-agents/scripts/install.sh";
 const INSTALL_PS1 = "plugins/ae/skills/install-agents/scripts/install.ps1";
-const REASON_NO_AGENTS = "no Codex agent files found";
 const STYLE_SKILL = "plugins/ae/skills/writing-style/SKILL.md";
 const STANDARDS_SKILL = "plugins/ae/skills/engineering-standards/SKILL.md";
 const SCRATCH_SKILL = "plugins/ae/skills/scratch/SKILL.md";
@@ -66,14 +64,19 @@ const IGNORED_JSON = "node_modules/x.json";
 const TEST_NOTE = ".github/tests/x.md";
 const AE_JSON = ".ae/x.json";
 const AE_NOTE = ".ae/x.md";
-const CODEX_AGENT_FILE = "plugins/ae/skills/install-agents/agents/ae-reviewer.toml";
-const MISSING_AGENT_KEY = "is missing a required key: developer_instructions";
-const CLAUDE_AGENT_DIR = "plugins/ae/agents";
+const AGENT_DIR = "plugins/ae/agents";
 const CLAUDE_AGENT_EXPLORER = "plugins/ae/agents/explorer.md";
 const CLAUDE_AGENT_REVIEWER = "plugins/ae/agents/reviewer.md";
+const CODEX_AGENT_EXPLORER = "plugins/ae/agents/explorer.toml";
+const CODEX_AGENT_REVIEWER = "plugins/ae/agents/reviewer.toml";
+const CODEX_AGENT_ORPHAN = "plugins/ae/agents/scout.toml";
 const REASON_NO_CLAUDE_AGENTS = "no Claude agent files found";
 const MISSING_CLAUDE_AGENT_DESCRIPTION = "is missing a required key: description";
 const CLAUDE_AGENT_NAME_MISMATCH = "name does not match the file name";
+const CODEX_AGENT_STALE = "differs from its Markdown source, run node .github/scripts/build-agents.mjs";
+const CODEX_AGENT_ORPHANED = "has no Markdown source of the same name";
+const UNKNOWN_EFFORT = "has an effort Codex cannot map: huge";
+const LITERAL_DELIMITER = "body contains ''', which a TOML literal string cannot hold";
 
 const TEMPLATE_FILES = [
   PLAN_TEMPLATE,
@@ -136,7 +139,7 @@ const EXPECTED_CASE_IDS = [
   28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49,
   50, 51, 52, 53, 54, 55, 56, 57, 60, 61, 62, 63, 64, 65, 66, 67, 69, 70, 71, 73, 75, 76,
   86, 87, 94, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 112, 113, 114, 115, 116,
-  117, 118, 119, 120, 121, 122, 123,
+  117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127,
 ];
 
 const registeredIds = [];
@@ -634,7 +637,6 @@ defineCase({
     ...missing(9, [...TEMPLATE_FILES, ...STORAGE_LINK_FILES]),
     ...missing(10, [EXEC_DOC]),
     ...missing(12, [INSTALL_SH, INSTALL_PS1]),
-    fail(12, CODEX_AGENT_DIR, REASON_NO_AGENTS),
   ],
 });
 
@@ -800,9 +802,9 @@ defineCase({
 
 defineCase({
   id: 119,
-  fault: "a Codex agent file without a developer_instructions key",
-  apply: (copy) => copy.write(CODEX_AGENT_FILE, "name = \"ae-reviewer\"\ndescription = \"x\"\n"),
-  lines: [fail(12, CODEX_AGENT_FILE, MISSING_AGENT_KEY)],
+  fault: "a Codex agent TOML edited by hand so it differs from its Markdown source",
+  apply: (copy) => copy.append(CODEX_AGENT_REVIEWER, "x"),
+  lines: [fail(12, CODEX_AGENT_REVIEWER, CODEX_AGENT_STALE)],
 });
 
 defineCase({
@@ -816,24 +818,55 @@ defineCase({
   id: 121,
   fault: "a Claude agent file without a description key",
   apply: (copy) => copy.write(CLAUDE_AGENT_REVIEWER, "---\nname: reviewer\n---\n\nBody.\n"),
-  lines: [fail(13, CLAUDE_AGENT_REVIEWER, MISSING_CLAUDE_AGENT_DESCRIPTION)],
+  lines: [
+    fail(12, CLAUDE_AGENT_REVIEWER, MISSING_CLAUDE_AGENT_DESCRIPTION),
+    fail(13, CLAUDE_AGENT_REVIEWER, MISSING_CLAUDE_AGENT_DESCRIPTION),
+  ],
 });
 
 defineCase({
   id: 122,
   fault: "a Claude agent whose frontmatter name differs from the file name",
   apply: (copy) => copy.write(CLAUDE_AGENT_EXPLORER, "---\nname: scout\ndescription: x\n---\n\nBody.\n"),
-  lines: [fail(13, CLAUDE_AGENT_EXPLORER, CLAUDE_AGENT_NAME_MISMATCH)],
+  lines: [
+    fail(12, CODEX_AGENT_EXPLORER, CODEX_AGENT_STALE),
+    fail(13, CLAUDE_AGENT_EXPLORER, CLAUDE_AGENT_NAME_MISMATCH),
+  ],
 });
 
 defineCase({
   id: 123,
-  fault: "both Claude agent files removed from the plugin",
-  apply: (copy) => {
-    copy.remove(CLAUDE_AGENT_EXPLORER);
-    copy.remove(CLAUDE_AGENT_REVIEWER);
-  },
-  lines: [fail(13, CLAUDE_AGENT_DIR, REASON_NO_CLAUDE_AGENTS)],
+  fault: "the agents folder removed from the plugin",
+  apply: (copy) => copy.remove(AGENT_DIR),
+  lines: [fail(13, AGENT_DIR, REASON_NO_CLAUDE_AGENTS)],
+});
+
+defineCase({
+  id: 124,
+  fault: "a Codex agent TOML with no Markdown source",
+  apply: (copy) => copy.write(CODEX_AGENT_ORPHAN, "name = \"ae-scout\"\n"),
+  lines: [fail(12, CODEX_AGENT_ORPHAN, CODEX_AGENT_ORPHANED)],
+});
+
+defineCase({
+  id: 125,
+  fault: "an agent effort that Codex cannot map",
+  apply: (copy) => copy.replace(CLAUDE_AGENT_EXPLORER, /^effort: medium$/m, "effort: huge"),
+  lines: [fail(12, CLAUDE_AGENT_EXPLORER, UNKNOWN_EFFORT)],
+});
+
+defineCase({
+  id: 126,
+  fault: "an agent Markdown file with no Codex TOML beside it",
+  apply: (copy) => copy.remove(CODEX_AGENT_EXPLORER),
+  lines: [fail(12, CODEX_AGENT_EXPLORER, MISSING_FILE)],
+});
+
+defineCase({
+  id: 127,
+  fault: "an agent body holding the TOML literal string delimiter",
+  apply: (copy) => copy.append(CLAUDE_AGENT_REVIEWER, "'''"),
+  lines: [fail(12, CLAUDE_AGENT_REVIEWER, LITERAL_DELIMITER)],
 });
 
 test("every expected check case is defined exactly once", () => {

@@ -1,6 +1,6 @@
 ---
 name: install-agents
-description: Installs the ae Codex agents (ae-reviewer and ae-explorer) into the Codex agents folder, for parallel subagent work in Codex. Use when the user asks to install, update or set up the ae agents or parallel subagents in Codex.
+description: Installs the ae Codex agents (explorer, reviewer, critic, builder and the others in the plugin's agents folder) into the Codex agents folder, for subagent work in Codex. Use when the user asks to install, update or set up the ae agents or parallel subagents in Codex.
 model: haiku
 effort: low
 ---
@@ -14,6 +14,6 @@ Copy the ae custom agents into Codex's agents folder. Run this once per machine,
 1. On macOS and Linux, run `sh <skill-folder>/scripts/install.sh`. On Windows, run `powershell -NoProfile -File <skill-folder>\scripts\install.ps1`. Here `<skill-folder>` is the folder that holds this SKILL.md. Pass `--force` (or `-Force` on Windows) only when the user asks to replace agent files they edited.
 2. Read the output. The script prints each file it installed, or each file it refused to replace. Report that list in one line per file.
 3. When the script refuses a file, name that file and ask the user whether to replace it. Do not pass `--force` on your own.
-4. Tell the user how to run them in parallel. Codex starts subagents only when asked. For example: "Spawn one ae-explorer per module in parallel, then summarize their answers."
+4. Tell the user how to run them. Each agent is named `ae-<name>`, such as `ae-explorer` or `ae-reviewer`. Codex starts subagents only when asked. For example: "Spawn one ae-explorer per module in parallel, then summarize their answers."
 
-The Codex agents are read-only by instruction only. Codex does not let a custom agent set its own sandbox. Claude Code loads the ae agents from the plugin itself, so this skill is for Codex only.
+The agents live in the plugin's `agents` folder, one Markdown file for Claude Code and one TOML file for Codex per agent, with the same instructions. The Codex agents follow their tool limits by instruction only, because Codex does not let a custom agent set its own sandbox. Claude Code loads the ae agents from the plugin itself, so this skill is for Codex only.
