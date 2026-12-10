@@ -17,7 +17,8 @@ import path from "node:path";
 
 export const MANIFESTS = ["plugins/ae/plugin.json", "plugins/ae/.claude-plugin/plugin.json"];
 
-const SKILLS_PREFIX = "plugins/ae/skills/";
+// Keep in step with the `paths` input of the release job in release.yml.
+const RELEASE_PREFIXES = ["plugins/ae/skills/", "plugins/ae/agents/"];
 const VERSION_KEY = "version";
 const TAG_REF_PREFIX = "refs/tags/";
 const TAG_PREFIX = "v";
@@ -151,7 +152,7 @@ function firstVersion(entries) {
  * @returns {{ relevant: boolean, expected: string | null, stale: ManifestEntry[] }}
  */
 export function planVersion({ changedFiles, title, tagRefs, entries }) {
-  if (!changedFiles.some((file) => file.startsWith(SKILLS_PREFIX))) {
+  if (!changedFiles.some((file) => RELEASE_PREFIXES.some((prefix) => file.startsWith(prefix)))) {
     return { relevant: false, expected: null, stale: [] };
   }
   if (title.trim() === "") throw new Error("pull request title missing");

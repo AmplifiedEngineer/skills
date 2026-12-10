@@ -16,6 +16,7 @@ import {
 
 const SCRIPT = fileURLToPath(new URL("../scripts/sync-version.mjs", import.meta.url));
 const SKILL_FILE = "plugins/ae/skills/plan/SKILL.md";
+const AGENT_FILE = "plugins/ae/agents/auditor.md";
 const PLUGIN_FILE = "plugins/ae/plugin.json";
 const CLAUDE_FILE = "plugins/ae/.claude-plugin/plugin.json";
 const MANIFEST_TEXT = (version) => `{\n  "name": "ae",\n  "version": "${version}"\n}\n`;
@@ -82,6 +83,17 @@ describe("planVersion", () => {
       entries,
     });
     assert.deepEqual(plan, { relevant: false, expected: null, stale: [] });
+  });
+
+  it("treats an agent change as release-worthy", () => {
+    const plan = planVersion({
+      changedFiles: [AGENT_FILE],
+      title: "fix(agents): tighten a prompt",
+      tagRefs: ["refs/tags/v0.7.0"],
+      entries,
+    });
+    assert.equal(plan.relevant, true);
+    assert.equal(plan.expected, "0.7.1");
   });
 
   it("sets the next version in every stale manifest", () => {
