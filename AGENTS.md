@@ -79,10 +79,12 @@ Change a pin only with evidence. For plan, implement and review, compare configu
 
 ## Releases
 
-A merge to main releases only when the PR changes a file under `plugins/ae/skills/`. A PR that touches nothing under `plugins/ae/skills/` (ci, docs, manifests, tooling) needs no version change and releases nothing. The shared action in [AmplifiedEngineer/workflows](https://github.com/AmplifiedEngineer/workflows#version-rules) does the release.
+A merge to main releases only when the PR changes a file under `plugins/ae/skills/` or `plugins/ae/agents/`. A PR that touches neither folder (ci, docs, manifests, tooling) needs no version change and releases nothing. The shared action in [AmplifiedEngineer/workflows](https://github.com/AmplifiedEngineer/workflows#version-rules) does the release.
 
 The workflow sets the version for you. It takes the latest `vX.Y.Z` tag and the PR title, then writes the next version into both `plugins/ae/plugin.json` and `plugins/ae/.claude-plugin/plugin.json`. It commits that as `chore(release)` on the PR branch and starts the check on the new commit. A commit pushed with the workflow token does not start the normal checks, so the check starts through its `workflow_dispatch` trigger. A branch cut before that trigger existed cannot start the check until it merges main. Every push to main re-syncs all open PRs against the new tag, so a PR never keeps a stale version. Do not set the version by hand.
 
 The rule before 1.0.0: a `feat` or `!` title bumps the minor, anything else the patch. From 1.0.0: `!` bumps the major, `feat` the minor, anything else the patch. The first release (no tag yet) is the version both manifests hold.
 
 A PR from a fork gets no write token, so the workflow cannot push there. Its `release / verify` check fails with `<file> has X, set it to Y`. Set that version in both manifests and push.
+
+Runs that Dependabot starts skip `release / verify`, and the re-sync leaves Dependabot PRs alone. Those PRs only bump tooling, and Dependabot runs get Dependabot secrets, which do not include the app credentials. A person's push to a Dependabot branch still runs `release / verify`.
