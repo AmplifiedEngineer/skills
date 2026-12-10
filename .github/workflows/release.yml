@@ -11,11 +11,12 @@ permissions: {}
 jobs:
   verify:
     name: release / verify
-    # Dependabot runs get Dependabot secrets, so the app token cannot be minted, and its pull
-    # requests only bump tooling. A skipped job still satisfies the required check.
+    # Runs started by Dependabot get Dependabot secrets, so the app token cannot be minted, and its
+    # pull requests only bump tooling. A skipped job still satisfies the required check. The actor
+    # is checked, not the author, so a person's push to a Dependabot branch still runs verify.
     if: >-
       github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'main' &&
-      github.event.pull_request.user.login != 'dependabot[bot]'
+      github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

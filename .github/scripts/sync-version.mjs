@@ -17,8 +17,8 @@ import path from "node:path";
 
 export const MANIFESTS = ["plugins/ae/plugin.json", "plugins/ae/.claude-plugin/plugin.json"];
 
-// Keep in step with the `paths` input of the release job in release.yml.
-const RELEASE_PREFIXES = ["plugins/ae/skills/", "plugins/ae/agents/"];
+// A test checks that these match the `paths` input of the release job in release.yml.
+export const RELEASE_PREFIXES = ["plugins/ae/skills/", "plugins/ae/agents/"];
 const VERSION_KEY = "version";
 const TAG_REF_PREFIX = "refs/tags/";
 const TAG_PREFIX = "v";

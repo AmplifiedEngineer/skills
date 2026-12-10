@@ -11,10 +11,13 @@ import {
   latestVersion,
   nextVersion,
   planVersion,
+  RELEASE_PREFIXES,
   replaceVersion,
 } from "../scripts/sync-version.mjs";
 
 const SCRIPT = fileURLToPath(new URL("../scripts/sync-version.mjs", import.meta.url));
+const RELEASE_WORKFLOW = fileURLToPath(new URL("../workflows/release.yml", import.meta.url));
+const PATHS_KEY = /^(\s*)paths: \|\s*$/;
 const SKILL_FILE = "plugins/ae/skills/plan/SKILL.md";
 const AGENT_FILE = "plugins/ae/agents/auditor.md";
 const PLUGIN_FILE = "plugins/ae/plugin.json";
@@ -156,6 +159,27 @@ describe("planVersion", () => {
       () => planVersion({ changedFiles: [SKILL_FILE], title: " ", tagRefs: ["refs/tags/v0.7.0"], entries }),
       /title missing/,
     );
+  });
+});
+
+/** Reads the one-prefix-per-line `paths: |` block that release.yml passes to the release job. */
+function releaseWorkflowPaths() {
+  const lines = readFileSync(RELEASE_WORKFLOW, "utf8").split(/\r?\n/);
+  const start = lines.findIndex((line) => PATHS_KEY.test(line));
+  assert.notEqual(start, -1, "release.yml has no `paths: |` block");
+  const keyIndent = lines[start].match(PATHS_KEY)?.[1].length ?? 0;
+  const paths = [];
+  for (const line of lines.slice(start + 1)) {
+    const indent = line.length - line.trimStart().length;
+    if (line.trim() === "" || indent <= keyIndent) break;
+    paths.push(line.trim());
+  }
+  return paths;
+}
+
+describe("release prefixes", () => {
+  it("match the paths the release job in release.yml checks", () => {
+    assert.deepEqual(releaseWorkflowPaths(), RELEASE_PREFIXES);
   });
 });
 

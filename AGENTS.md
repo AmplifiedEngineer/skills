@@ -87,4 +87,4 @@ The rule before 1.0.0: a `feat` or `!` title bumps the minor, anything else the 
 
 A PR from a fork gets no write token, so the workflow cannot push there. Its `release / verify` check fails with `<file> has X, set it to Y`. Set that version in both manifests and push.
 
-Dependabot PRs skip `release / verify`, and the re-sync leaves them alone. They only bump tooling, and their runs get Dependabot secrets, which do not include the app credentials.
+Runs that Dependabot starts skip `release / verify`, and the re-sync leaves Dependabot PRs alone. Those PRs only bump tooling, and Dependabot runs get Dependabot secrets, which do not include the app credentials. A person's push to a Dependabot branch still runs `release / verify`.
