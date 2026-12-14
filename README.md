@@ -26,12 +26,14 @@ Call each skill with the command in the last column. The skills marked "Other sk
 
 ## Install
 
-Claude Code:
+Claude Code installs the plugin from the [amplifiedengineer marketplace](https://github.com/amplifiedengineer/marketplace), which also lists `playbook`:
 
 ```sh
-claude plugin marketplace add amplifiedengineer/skills
+claude plugin marketplace add amplifiedengineer/marketplace
 claude plugin install ae@amplifiedengineer
 ```
+
+If you already added that marketplace for `playbook`, run only the install line.
 
 Codex:
 
