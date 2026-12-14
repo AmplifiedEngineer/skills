@@ -15,7 +15,7 @@ Only the `plugins/ae/` folder ships to people who install the plugin. Checks, te
 Never edit a `plugins/ae/agents/*.toml` file by hand. Edit the `.md` file, then run `node .github/scripts/build-agents.mjs` and commit both files. The check fails when a TOML file differs from the generated output.
 - `plugins/ae/LICENSE`: a copy of the root `LICENSE`, so the installed plugin carries its licence. The check fails if the two differ.
 - `.claude-plugin/marketplace.json`: the Claude Code marketplace, name `amplifiedengineer`. Its plugin source is `./plugins/ae`. The smoke test installs from it. Users install from [amplifiedengineer/marketplace](https://github.com/amplifiedengineer/marketplace), which lists `ae` from this repository's default branch beside `playbook`.
-- `.agents/plugins/marketplace.json`: the Codex marketplace, same name and the same source.
+- `.agents/plugins/marketplace.json`: the Codex marketplace, same name and the same source. The smoke test installs from it. Codex users install from the same central marketplace as Claude Code users.
 - `.github/`: workflows, checks, tests and evals.
 - `README.md`, `LICENSE`, `AGENTS.md`, `CLAUDE.md`: repository files, not shipped.
 
