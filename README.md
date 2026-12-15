@@ -26,7 +26,7 @@ Call each skill with the command in the last column. The skills marked "Other sk
 
 ## Install
 
-Claude Code installs the plugin from the [amplifiedengineer marketplace](https://github.com/amplifiedengineer/marketplace), which also lists `playbook`:
+Both hosts install the plugin from the [amplifiedengineer marketplace](https://github.com/amplifiedengineer/marketplace). For Claude Code it also lists `playbook`:
 
 ```sh
 claude plugin marketplace add amplifiedengineer/marketplace
@@ -38,9 +38,11 @@ If you already added that marketplace for `playbook`, run only the install line.
 Codex:
 
 ```sh
-codex plugin marketplace add amplifiedengineer/skills
+codex plugin marketplace add amplifiedengineer/marketplace
 codex plugin add ae@amplifiedengineer
 ```
+
+If you added `amplifiedengineer/skills` as a Codex marketplace before, run `codex plugin marketplace remove amplifiedengineer` first. Codex refuses a second source with the same name.
 
 ## Agents
 
