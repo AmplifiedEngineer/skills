@@ -57,6 +57,10 @@ const STORAGE_LINK_FILES = [
 const EXECUTION_WORKFLOW = "plugins/ae/skills/implement/workflows/implementation-execution.md";
 const STOP_RULE_PHRASE = "stop and return the question to the plan skill";
 const STATUS_GATE_PHRASE = "run only documents whose Status is approved";
+const REVIEW_SKILL = "plugins/ae/skills/review/SKILL.md";
+const REVIEW_STACKS = "plugins/ae/skills/review/references/stacks.md";
+const REVIEW_STACKS_LINK = "references/stacks.md";
+const STACK_OFFER_PHRASE = "offer to review the whole stack";
 const RESEARCH_BRIEF = "plugins/ae/skills/research/templates/context-brief.md";
 const ANSWER_HEADING = "## Answer";
 // One row per template: file name, then the exact Status line it must carry.
@@ -83,6 +87,7 @@ const CHECK_EXECUTION = 10;
 const CHECK_PLUGIN_FOLDER = 11;
 const CHECK_CODEX_AGENTS = 12;
 const CHECK_CLAUDE_AGENTS = 13;
+const CHECK_REVIEW_STACKS = 14;
 
 const REASON_INVALID_JSON = "invalid JSON";
 const REASON_MISSING_FILE = "missing file";
@@ -108,6 +113,8 @@ const REASON_UNEXPECTED_STATUS = "unexpected Status line";
 const REASON_MISSING_STORAGE_LINK = "missing link to references/document-storage.md";
 const REASON_MISSING_STOP_RULE = "missing stop rule";
 const REASON_MISSING_STATUS_GATE = "missing status gate";
+const REASON_MISSING_STACKS_LINK = `missing link to ${REVIEW_STACKS_LINK}`;
+const REASON_MISSING_STACK_OFFER = "missing the offer to review the whole stack";
 const REASON_ANSWER_NOT_FIRST = `first section is not ${ANSWER_HEADING}`;
 
 const PARENT_DIR = "../..";
@@ -487,6 +494,21 @@ function checkExecutionPhrases() {
   return out;
 }
 
+// The review skill must detect a PR in a stack and offer to review the whole stack.
+function checkReviewStacks() {
+  if (!isFile(REVIEW_STACKS)) return [fail(CHECK_REVIEW_STACKS, REVIEW_STACKS, REASON_MISSING_FILE)];
+  if (!isFile(REVIEW_SKILL)) return [];
+  const text = readText(REVIEW_SKILL) ?? "";
+  const out = [];
+  if (!text.includes(`(${REVIEW_STACKS_LINK})`)) {
+    out.push(fail(CHECK_REVIEW_STACKS, REVIEW_SKILL, REASON_MISSING_STACKS_LINK));
+  }
+  if (!text.includes(STACK_OFFER_PHRASE)) {
+    out.push(fail(CHECK_REVIEW_STACKS, REVIEW_SKILL, REASON_MISSING_STACK_OFFER));
+  }
+  return out;
+}
+
 // The marketplaces must point at the plugin folder, and that folder must carry its own
 // byte-identical copy of the licence, because only that folder reaches an installed user.
 function sourcesOf(file) {
@@ -589,6 +611,7 @@ const CHECKS = [
   checkPluginFolder,
   checkCodexAgents,
   checkClaudeAgents,
+  checkReviewStacks,
 ];
 
 function main() {

@@ -26,7 +26,7 @@ Do not put development files inside `plugins/ae/`. The smoke test fails if an in
 - `plugins/ae/skills/plan`: user-facing. Discovery, design, reviews and handover.
 - `plugins/ae/skills/implement`: user-facing. Scoped code changes and verification.
 - `plugins/ae/skills/research`: user-facing. Finds project information and answers with sources. The plan, implement and review skills also call it.
-- `plugins/ae/skills/review`: user-facing. Reviews a pull request, a branch or a diff and reports checked findings.
+- `plugins/ae/skills/review`: user-facing. Reviews a pull request (alone or in a stack), a branch or a diff and reports checked findings.
 - `plugins/ae/skills/commit`: user-facing. Commits finished work with a conventional message and pushes the branch, with plain git.
 - `plugins/ae/skills/pull-request`: user-facing. Opens a draft pull request, with plain git and gh. It loads the writing-style and engineering-standards skills.
 - `plugins/ae/skills/atlassian`: user-facing. Reaches Jira and Confluence through the Atlassian MCP server, acli or twg, in that order. Call it when a task names a Jira key or a Confluence page.

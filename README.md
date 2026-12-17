@@ -11,7 +11,7 @@ Call each skill with the command in the last column. The skills marked "Other sk
 | `plan` | You | Decides which documents a task needs (plan, spec, ADR, PRD or report) and writes them. Runs architecture reviews, reconstructs undocumented designs and detects architecture drift. | `/ae:plan` or `$plan` |
 | `implement` | You | Executes an approved plan or spec, with focused verification, architecture checks and a handover. | `/ae:implement` or `$implement` |
 | `research` | You, or the plan and implement skills | Finds project information across repositories, issue trackers and documentation, and answers with sources. | `/ae:research` or `$research` |
-| `review` | You | Reviews a pull request, a branch or a diff. Each finding has the exact code, the failure it causes and one fix. | `/ae:review` or `$review` |
+| `review` | You | Reviews a pull request (alone or in a stack), a branch or a diff. Each finding has the exact code, the failure it causes and one fix. | `/ae:review` or `$review` |
 | `commit` | You | Commits finished work with a conventional-commit message and pushes the branch, using plain git. | `/ae:commit` or `$commit` |
 | `pull-request` | You | Opens a draft pull request with a conventional-commit title and a short body, using plain git and gh. | `/ae:pull-request` or `$pull-request` |
 | `atlassian` | You, or any skill when a task names a Jira key or a Confluence page | Reaches Jira and Confluence through the Atlassian MCP server, `acli` or `twg`, in that order. | `/ae:atlassian` or `$atlassian` |

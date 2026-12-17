@@ -51,6 +51,7 @@ const PLAN_README = "plugins/ae/skills/plan/README.md";
 const IMPLEMENT_README = "plugins/ae/skills/implement/README.md";
 const PLAN_DOC = "plugins/ae/skills/plan/workflows/documentation.md";
 const HANDOVER_DOC = "plugins/ae/skills/plan/workflows/implementation-handover.md";
+const STACKS_DOC = "plugins/ae/skills/review/references/stacks.md";
 const EXEC_DOC = "plugins/ae/skills/implement/workflows/implementation-execution.md";
 const STORAGE_PLAN = "plugins/ae/skills/plan/references/document-storage.md";
 const STORAGE_IMPLEMENT = "plugins/ae/skills/implement/references/document-storage.md";
@@ -123,6 +124,8 @@ const UNEXPECTED_FOLDER = "unexpected skill folder";
 const NOT_FIRST_ANSWER = `first section is not ${ANSWER_HEADING}`;
 const MISSING_STORAGE_LINK = `missing link to ${STORAGE_LINK_TARGET}`;
 const MISSING_STOP_RULE = "missing stop rule";
+const MISSING_STACKS_LINK = "missing link to references/stacks.md";
+const MISSING_STACK_OFFER = "missing the offer to review the whole stack";
 const MISSING_STATUS_GATE = "missing status gate";
 const README_MISSING = "README missing";
 const DIFFERS = "differs from";
@@ -139,7 +142,7 @@ const EXPECTED_CASE_IDS = [
   28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49,
   50, 51, 52, 53, 54, 55, 56, 57, 60, 61, 62, 63, 64, 65, 66, 67, 69, 70, 71, 73, 75, 76,
   86, 87, 94, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 112, 113, 114, 115, 116,
-  117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 129,
+  117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 129, 130, 131, 132,
 ];
 
 const registeredIds = [];
@@ -580,7 +583,7 @@ defineCase({
   id: 103,
   fault: "remove skills/review",
   apply: (copy) => copy.remove(REVIEW_DIR),
-  lines: missing(5, [REVIEW_DIR]),
+  lines: [...missing(5, [REVIEW_DIR]), ...missing(14, [STACKS_DOC])],
 });
 
 defineCase({
@@ -637,6 +640,7 @@ defineCase({
     ...missing(9, [...TEMPLATE_FILES, ...STORAGE_LINK_FILES]),
     ...missing(10, [EXEC_DOC]),
     ...missing(12, [INSTALL_SH, INSTALL_PS1]),
+    ...missing(14, [STACKS_DOC]),
   ],
 });
 
@@ -665,6 +669,7 @@ defineCase({
     ...missing(8, [STORAGE_PLAN, STORAGE_IMPLEMENT]),
     ...missing(9, [...TEMPLATE_FILES, ...STORAGE_LINK_FILES]),
     ...missing(10, [EXEC_DOC]),
+    ...missing(14, [STACKS_DOC]),
   ],
 });
 
@@ -867,6 +872,32 @@ defineCase({
   fault: "the shell installer uses a prefix that differs from the generated agent names",
   apply: (copy) => copy.replace(INSTALL_SH, 'prefix="ae-"', 'prefix="xx-"'),
   lines: [fail(12, INSTALL_SH, "does not set the agent prefix with prefix=\"ae-\"")],
+});
+
+defineCase({
+  id: 130,
+  fault: "remove the review stacks reference",
+  apply: (copy) => copy.remove(STACKS_DOC),
+  lines: [
+    fail(3, REVIEW_SKILL, `${BROKEN_LINK} references/stacks.md`),
+    fail(3, REVIEW_SKILL, `${BROKEN_LINK} references/stacks.md`),
+    fail(3, REVIEW_SKILL, `${BROKEN_LINK} references/stacks.md`),
+    ...missing(14, [STACKS_DOC]),
+  ],
+});
+
+defineCase({
+  id: 131,
+  fault: "the review skill drops its link to the stacks reference",
+  apply: (copy) => copy.replace(REVIEW_SKILL, /\[references\/stacks\.md\]\(references\/stacks\.md\)/g, "the stacks reference"),
+  lines: [fail(14, REVIEW_SKILL, MISSING_STACKS_LINK)],
+});
+
+defineCase({
+  id: 132,
+  fault: "the review skill drops the offer to review the whole stack",
+  apply: (copy) => copy.replace(REVIEW_SKILL, /offer to review the whole stack/, "say nothing"),
+  lines: [fail(14, REVIEW_SKILL, MISSING_STACK_OFFER)],
 });
 
 defineCase({
