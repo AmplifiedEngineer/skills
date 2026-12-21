@@ -5,6 +5,9 @@ on:
     types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
+  # The merge queue waits for release / verify on its own temporary commit. Every job skips there,
+  # and a skipped job satisfies the required check.
+  merge_group:
 
 permissions: {}
 
