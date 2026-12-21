@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Sets the release version on one pull request, pushes it with GITHUB_TOKEN and posts the
-# release / verify status for the head that results.
+# Sets the release version on one pull request and posts the release / verify status for the head
+# that results. Every commit goes through the GitHub API, which signs commits that an app makes;
+# the branch ruleset requires signed commits, and a plain git push would land unsigned.
 #
 # Run it from a checkout of the default branch. The version rules come from that checkout, and
 # the pull request branch is checked out in a separate worktree, so a pull request cannot change
@@ -13,10 +14,12 @@ readonly PR_NUMBER="${1:?usage: sync-release-pr.sh <pull-request-number>}"
 readonly SYNC_SCRIPT=".github/scripts/sync-version.mjs"
 readonly STATUS_CONTEXT="release / verify"
 readonly CHECK_WORKFLOW="check.yml"
-readonly COMMIT_NAME="github-actions[bot]"
-readonly COMMIT_EMAIL="41898282+github-actions[bot]@users.noreply.github.com"
 readonly STATUS_DESCRIPTION_LIMIT=140
-readonly MANIFEST_FILES=(plugins/ae/plugin.json plugins/ae/.claude-plugin/plugin.json)
+readonly COMMIT_BODY="The release workflow keeps this version in step with the pull request title and the latest tag."
+# shellcheck disable=SC2016 # GraphQL variables, not shell ones.
+readonly CREATE_COMMIT_QUERY='mutation($input: CreateCommitOnBranchInput!) {
+  createCommitOnBranch(input: $input) { commit { oid } }
+}'
 
 scratch="$(mktemp -d)"
 head_dir="${scratch}/head"
@@ -50,36 +53,21 @@ if [[ "$(git rev-parse "${fetched_ref}")" != "${head_sha}" ]]; then
   exit 0
 fi
 
-git worktree add --quiet --detach "${head_dir}" "${head_sha}"
 git fetch --no-tags --quiet origin main
 
-# Brings main into the branch so the version is computed against the current manifests. Only the
-# manifests may conflict. The branch side wins there, and the version step sets them next.
-update_from_main() {
-  local -a identity=(-c user.name="${COMMIT_NAME}" -c user.email="${COMMIT_EMAIL}")
-  if git -C "${head_dir}" "${identity[@]}" merge --quiet --no-edit origin/main; then
-    return 0
+# The version is computed against the current manifests, so a branch behind main gets main first.
+# GitHub makes that merge commit, and the push it makes starts a new run that sets the version.
+if [[ "${mode}" == "sync" ]] && ! git merge-base --is-ancestor origin/main "${head_sha}"; then
+  if ! gh api --method PUT "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/update-branch" \
+    -f expected_head_sha="${head_sha}" >/dev/null; then
+    echo "::error::Pull request ${PR_NUMBER} could not merge main. Merge main into the branch by hand."
+    exit 1
   fi
-  local file
-  while IFS= read -r file; do
-    case " ${MANIFEST_FILES[*]} " in
-      *" ${file} "*) ;;
-      *)
-        git -C "${head_dir}" merge --abort
-        echo "::error::Pull request ${PR_NUMBER} conflicts with main in ${file}. Merge main into the branch by hand."
-        exit 1
-        ;;
-    esac
-  done < <(git -C "${head_dir}" diff --name-only --diff-filter=U)
-  git -C "${head_dir}" checkout --quiet --ours -- "${MANIFEST_FILES[@]}"
-  git -C "${head_dir}" add -- "${MANIFEST_FILES[@]}"
-  git -C "${head_dir}" "${identity[@]}" commit --quiet --no-edit
-}
-
-if [[ "${mode}" == "sync" ]] && ! git -C "${head_dir}" merge-base --is-ancestor origin/main HEAD; then
-  update_from_main
+  echo "Pull request ${PR_NUMBER}: merged main. The run for the new head sets the version."
+  exit 0
 fi
 
+git worktree add --quiet --detach "${head_dir}" "${head_sha}"
 gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" --jq '.[].filename' >"${changed_file}"
 git for-each-ref --format='%(refname)' refs/tags >"${tags_file}"
 
@@ -91,15 +79,21 @@ edited="$(jq -r '.edited' <<<"${result}")"
 
 final_sha="${head_sha}"
 if [[ "${edited}" == "true" ]]; then
-  mapfile -t files < <(jq -r '.files[]' <<<"${result}")
-  git -C "${head_dir}" add -- "${files[@]}"
-  git -C "${head_dir}" \
-    -c user.name="${COMMIT_NAME}" -c user.email="${COMMIT_EMAIL}" \
-    commit --quiet \
-    -m "chore(release): set version ${expected}" \
-    -m "The release workflow keeps this version in step with the pull request title and the latest tag."
-  git -C "${head_dir}" push --quiet origin "HEAD:refs/heads/${head_ref}"
-  final_sha="$(git -C "${head_dir}" rev-parse HEAD)"
+  additions="[]"
+  while IFS= read -r file; do
+    additions="$(jq -c --arg p "${file}" --arg c "$(base64 <"${head_dir}/${file}" | tr -d '\n')" \
+      '. + [{path: $p, contents: $c}]' <<<"${additions}")"
+  done < <(jq -r '.files[]' <<<"${result}")
+  # expectedHeadOid makes GitHub refuse the commit when someone pushed to the branch meanwhile.
+  final_sha="$(jq -n --arg repo "${GITHUB_REPOSITORY}" --arg branch "${head_ref}" \
+    --arg head "${head_sha}" --arg headline "chore(release): set version ${expected}" \
+    --arg body "${COMMIT_BODY}" --argjson additions "${additions}" --arg query "${CREATE_COMMIT_QUERY}" \
+    '{query: $query, variables: {input: {
+      branch: {repositoryNameWithOwner: $repo, branchName: $branch},
+      expectedHeadOid: $head,
+      message: {headline: $headline, body: $body},
+      fileChanges: {additions: $additions}}}}' \
+    | gh api graphql --input - --jq '.data.createCommitOnBranch.commit.oid')"
   if ! gh workflow run "${CHECK_WORKFLOW}" --repo "${GITHUB_REPOSITORY}" --ref "${head_ref}"; then
     echo "::warning::The check workflow did not start on ${head_ref}. Its check.yml has no workflow_dispatch trigger yet."
   fi
