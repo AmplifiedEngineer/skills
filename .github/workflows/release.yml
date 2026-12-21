@@ -139,16 +139,49 @@ jobs:
             --jq '.[] | select((.isCrossRepository | not) and .author.login != "app/dependabot") | .number')
           exit "$failed"
 
+  # The tag ruleset lets only the igorjs app create v* tags, and it cannot list the workflow token.
+  # So this job runs the shared release action with the app token instead of the shared workflow.
   release:
     name: release
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
-      contents: write # the shared workflow pushes the release tag and creates the release
-    uses: AmplifiedEngineer/workflows/.github/workflows/release-continuous.yml@1fa56f422ec912dbeb9a6f28606a8c2669b37713 # v0.2.2
-    with:
-      files: |
-        plugins/ae/plugin.json
-        plugins/ae/.claude-plugin/plugin.json
-      paths: |
-        plugins/ae/skills/
-        plugins/ae/agents/
+      contents: read # the app token tags and creates the release
+    concurrency:
+      group: release-${{ github.repository }}
+      cancel-in-progress: false
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            api.github.com:443
+            github.com:443
+
+      - name: Mint the igorjs app token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.BOT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+          owner: AmplifiedEngineer
+          repositories: skills
+
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Release
+        uses: AmplifiedEngineer/workflows/ci/release-action@1fa56f422ec912dbeb9a6f28606a8c2669b37713 # v0.2.2
+        with:
+          mode: release
+          token: ${{ steps.app.outputs.token }}
+          files: |
+            plugins/ae/plugin.json
+            plugins/ae/.claude-plugin/plugin.json
+          paths: |
+            plugins/ae/skills/
+            plugins/ae/agents/
