@@ -12,6 +12,7 @@ import {
   AGENT_DIR,
   AGENT_SOURCE_SUFFIX,
   AGENT_TARGET_SUFFIX,
+  CODEX_NAME_PREFIX,
   INSTALL_FILE_PREFIX,
   REQUIRED_FIELDS,
   agentSources,
@@ -39,7 +40,7 @@ const INSTALL_PREFIX_ASSIGNMENTS = [
   [`${INSTALL_SKILL_DIR}/scripts/install.ps1`, `$prefix = '${INSTALL_FILE_PREFIX}'`],
 ];
 const BUILD_AGENTS_COMMAND = "node .github/scripts/build-agents.mjs";
-const SKILL_NAMES = ["plan", "implement", "research", "review", "commit", "pull-request", "atlassian", "audit", "pr-comments", "debug", "fix", "handoff", "install-agents", "writing-style", "engineering-standards"];
+const SKILL_NAMES = ["plan", "implement", "research", "review", "commit", "pull-request", "atlassian", "audit", "pr-comments", "debug", "fix", "handoff", "install-agents", "delegation", "writing-style", "engineering-standards"];
 const SKILL_FILE = "SKILL.md";
 const OLD_NAME_PATTERN =
   /engineering[ -](architect|implementation|context)|\b(planner|implementer|researcher)\b/gi;
@@ -61,6 +62,9 @@ const REVIEW_SKILL = "plugins/ae/skills/review/SKILL.md";
 const REVIEW_STACKS = "plugins/ae/skills/review/references/stacks.md";
 const REVIEW_STACKS_LINK = "references/stacks.md";
 const STACK_OFFER_PHRASE = "offer to review the whole stack";
+const DELEGATION_SKILL = "plugins/ae/skills/delegation/SKILL.md";
+const ROSTER_ROW_PATTERN = /^\| `ae:([^`]+)` \|/gm;
+const ROSTER_ROW_NAME_GROUP = 1;
 const RESEARCH_BRIEF = "plugins/ae/skills/research/templates/context-brief.md";
 const ANSWER_HEADING = "## Answer";
 // One row per template: file name, then the exact Status line it must carry.
@@ -88,6 +92,7 @@ const CHECK_PLUGIN_FOLDER = 11;
 const CHECK_CODEX_AGENTS = 12;
 const CHECK_CLAUDE_AGENTS = 13;
 const CHECK_REVIEW_STACKS = 14;
+const CHECK_DELEGATION_ROSTER = 15;
 
 const REASON_INVALID_JSON = "invalid JSON";
 const REASON_MISSING_FILE = "missing file";
@@ -115,6 +120,8 @@ const REASON_MISSING_STOP_RULE = "missing stop rule";
 const REASON_MISSING_STATUS_GATE = "missing status gate";
 const REASON_MISSING_STACKS_LINK = `missing link to ${REVIEW_STACKS_LINK}`;
 const REASON_MISSING_STACK_OFFER = "missing the offer to review the whole stack";
+const REASON_NO_ROSTER_ROW = "has no row for";
+const REASON_UNKNOWN_ROSTER_AGENT = "names an unknown agent";
 const REASON_ANSWER_NOT_FIRST = `first section is not ${ANSWER_HEADING}`;
 
 const PARENT_DIR = "../..";
@@ -596,6 +603,22 @@ function checkClaudeAgents() {
   return out;
 }
 
+// The delegation roster must list exactly the agents in the agents folder. Names come from the
+// file names, because check 13 already ties each frontmatter name to its file.
+function checkDelegationRoster() {
+  if (!isFile(DELEGATION_SKILL)) return [fail(CHECK_DELEGATION_ROSTER, DELEGATION_SKILL, REASON_MISSING_FILE)];
+  const agents = agentSources(AGENT_DIR).map((entry) => entry.slice(0, -AGENT_SOURCE_SUFFIX.length));
+  if (agents.length === 0) return [];
+  const text = readText(DELEGATION_SKILL) ?? "";
+  const rows = [...text.matchAll(ROSTER_ROW_PATTERN)].map((match) => match[ROSTER_ROW_NAME_GROUP]);
+  const report = (reason, names) =>
+    names.map((name) => fail(CHECK_DELEGATION_ROSTER, DELEGATION_SKILL, `${reason} ${CODEX_NAME_PREFIX}${name}`));
+  return [
+    ...report(REASON_NO_ROSTER_ROW, agents.filter((name) => !rows.includes(name))),
+    ...report(REASON_UNKNOWN_ROSTER_AGENT, [...new Set(rows)].filter((name) => !agents.includes(name)).sort()),
+  ];
+}
+
 const CHECKS = [
   checkJsonParses,
   checkManifests,
@@ -612,6 +635,7 @@ const CHECKS = [
   checkCodexAgents,
   checkClaudeAgents,
   checkReviewStacks,
+  checkDelegationRoster,
 ];
 
 function main() {
