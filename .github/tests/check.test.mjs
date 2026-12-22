@@ -1,5 +1,7 @@
 // @ts-check
 import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
+import path from "node:path";
 import { test } from "node:test";
 import { createCopy, runCheck } from "./helpers.mjs";
 
@@ -25,6 +27,7 @@ const PR_COMMENTS_DIR = "plugins/ae/skills/pr-comments";
 const DEBUG_DIR = "plugins/ae/skills/debug";
 const FIX_DIR = "plugins/ae/skills/fix";
 const HANDOFF_DIR = "plugins/ae/skills/handoff";
+const DELEGATION_DIR = "plugins/ae/skills/delegation";
 const STYLE_DIR = "plugins/ae/skills/writing-style";
 const STANDARDS_DIR = "plugins/ae/skills/engineering-standards";
 const SCRATCH_DIR = "plugins/ae/skills/scratch";
@@ -44,6 +47,7 @@ const INSTALL_DIR = "plugins/ae/skills/install-agents";
 const INSTALL_SKILL = "plugins/ae/skills/install-agents/SKILL.md";
 const INSTALL_SH = "plugins/ae/skills/install-agents/scripts/install.sh";
 const INSTALL_PS1 = "plugins/ae/skills/install-agents/scripts/install.ps1";
+const DELEGATION_SKILL = "plugins/ae/skills/delegation/SKILL.md";
 const STYLE_SKILL = "plugins/ae/skills/writing-style/SKILL.md";
 const STANDARDS_SKILL = "plugins/ae/skills/engineering-standards/SKILL.md";
 const SCRATCH_SKILL = "plugins/ae/skills/scratch/SKILL.md";
@@ -68,6 +72,9 @@ const AE_NOTE = ".ae/x.md";
 const AGENT_DIR = "plugins/ae/agents";
 const CLAUDE_AGENT_EXPLORER = "plugins/ae/agents/explorer.md";
 const CLAUDE_AGENT_REVIEWER = "plugins/ae/agents/reviewer.md";
+const GHOST_ROSTER_ROW = "| `ae:ghost2` | Nothing | No |";
+const PHANTOM_ROSTER_ROW = "| `ae:phantom` | Nothing | No |";
+const EXPLORER_ROSTER_ROW_START = "| `ae:explorer` |";
 const CODEX_AGENT_EXPLORER = "plugins/ae/agents/explorer.toml";
 const CODEX_AGENT_REVIEWER = "plugins/ae/agents/reviewer.toml";
 const CODEX_AGENT_ORPHAN = "plugins/ae/agents/scout.toml";
@@ -142,7 +149,8 @@ const EXPECTED_CASE_IDS = [
   28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49,
   50, 51, 52, 53, 54, 55, 56, 57, 60, 61, 62, 63, 64, 65, 66, 67, 69, 70, 71, 73, 75, 76,
   86, 87, 94, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 112, 113, 114, 115, 116,
-  117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 129, 130, 131, 132,
+  117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138,
+  139,
 ];
 
 const registeredIds = [];
@@ -634,13 +642,14 @@ defineCase({
   apply: (copy) => copy.remove(SKILLS_DIR),
   lines: [
     fail(3, SKILLS_GLOB, NO_FILES),
-    ...missing(5, [PLAN_DIR, IMPLEMENT_DIR, RESEARCH_DIR, REVIEW_DIR, COMMIT_DIR, PR_DIR, ATLASSIAN_DIR, AUDIT_DIR, PR_COMMENTS_DIR, DEBUG_DIR, FIX_DIR, HANDOFF_DIR, INSTALL_DIR, STYLE_DIR, STANDARDS_DIR]),
+    ...missing(5, [PLAN_DIR, IMPLEMENT_DIR, RESEARCH_DIR, REVIEW_DIR, COMMIT_DIR, PR_DIR, ATLASSIAN_DIR, AUDIT_DIR, PR_COMMENTS_DIR, DEBUG_DIR, FIX_DIR, HANDOFF_DIR, INSTALL_DIR, DELEGATION_DIR, STYLE_DIR, STANDARDS_DIR]),
     ...missing(6, [RESEARCH_BRIEF]),
     ...missing(8, [STORAGE_PLAN, STORAGE_IMPLEMENT]),
     ...missing(9, [...TEMPLATE_FILES, ...STORAGE_LINK_FILES]),
     ...missing(10, [EXEC_DOC]),
     ...missing(12, [INSTALL_SH, INSTALL_PS1]),
     ...missing(14, [STACKS_DOC]),
+    ...missing(15, [DELEGATION_SKILL]),
   ],
 });
 
@@ -664,12 +673,13 @@ defineCase({
   apply: (copy) => copy.removeMarkdownUnder(SKILLS_DIR),
   lines: [
     fail(3, SKILLS_GLOB, NO_FILES),
-    ...missing(5, [PLAN_SKILL, IMPLEMENT_SKILL, RESEARCH_SKILL, REVIEW_SKILL, COMMIT_SKILL, PR_SKILL, ATLASSIAN_SKILL, AUDIT_SKILL, PR_COMMENTS_SKILL, DEBUG_SKILL, FIX_SKILL, HANDOFF_SKILL, INSTALL_SKILL, STYLE_SKILL, STANDARDS_SKILL]),
+    ...missing(5, [PLAN_SKILL, IMPLEMENT_SKILL, RESEARCH_SKILL, REVIEW_SKILL, COMMIT_SKILL, PR_SKILL, ATLASSIAN_SKILL, AUDIT_SKILL, PR_COMMENTS_SKILL, DEBUG_SKILL, FIX_SKILL, HANDOFF_SKILL, INSTALL_SKILL, DELEGATION_SKILL, STYLE_SKILL, STANDARDS_SKILL]),
     ...missing(6, [RESEARCH_BRIEF]),
     ...missing(8, [STORAGE_PLAN, STORAGE_IMPLEMENT]),
     ...missing(9, [...TEMPLATE_FILES, ...STORAGE_LINK_FILES]),
     ...missing(10, [EXEC_DOC]),
     ...missing(14, [STACKS_DOC]),
+    ...missing(15, [DELEGATION_SKILL]),
   ],
 });
 
@@ -905,6 +915,67 @@ defineCase({
   fault: "an agent body holding the TOML literal string delimiter",
   apply: (copy) => copy.append(CLAUDE_AGENT_REVIEWER, "'''"),
   lines: [fail(12, CLAUDE_AGENT_REVIEWER, LITERAL_DELIMITER)],
+});
+
+defineCase({
+  id: 133,
+  fault: "remove skills/delegation",
+  apply: (copy) => copy.remove(DELEGATION_DIR),
+  lines: [...missing(5, [DELEGATION_DIR]), ...missing(15, [DELEGATION_SKILL])],
+});
+
+defineCase({
+  id: 134,
+  fault: "delegation SKILL.md name delegation -> delegate",
+  apply: (copy) => copy.replace(DELEGATION_SKILL, /^name: delegation$/m, "name: delegate"),
+  lines: [fail(5, DELEGATION_SKILL, "name delegate does not match folder")],
+});
+
+defineCase({
+  id: 135,
+  fault: "delete the ae:explorer row from the delegation roster",
+  apply: (copy) => copy.dropLines(DELEGATION_SKILL, (line) => line.startsWith(EXPLORER_ROSTER_ROW_START)),
+  lines: [fail(15, DELEGATION_SKILL, "has no row for ae:explorer")],
+});
+
+defineCase({
+  id: 136,
+  fault: "add a roster row for an agent that does not exist",
+  apply: (copy) => copy.append(DELEGATION_SKILL, GHOST_ROSTER_ROW),
+  lines: [fail(15, DELEGATION_SKILL, "names an unknown agent ae:ghost2")],
+});
+
+defineCase({
+  id: 137,
+  fault: "remove the explorer agent Markdown and TOML",
+  apply: (copy) => {
+    copy.remove(CLAUDE_AGENT_EXPLORER);
+    copy.remove(CODEX_AGENT_EXPLORER);
+  },
+  lines: [fail(15, DELEGATION_SKILL, "names an unknown agent ae:explorer")],
+});
+
+defineCase({
+  id: 138,
+  fault: "remove every agent Markdown and TOML file, keep the folder",
+  apply: (copy) => {
+    for (const name of readdirSync(path.join(copy.root, AGENT_DIR))) copy.remove(`${AGENT_DIR}/${name}`);
+  },
+  lines: [fail(13, AGENT_DIR, REASON_NO_CLAUDE_AGENTS)],
+});
+
+defineCase({
+  id: 139,
+  fault: "rename an agent in the roster and add a second unknown row",
+  apply: (copy) => {
+    copy.dropLines(DELEGATION_SKILL, (line) => line.startsWith(EXPLORER_ROSTER_ROW_START));
+    copy.append(DELEGATION_SKILL, `${PHANTOM_ROSTER_ROW}\n${GHOST_ROSTER_ROW}`);
+  },
+  lines: [
+    fail(15, DELEGATION_SKILL, "has no row for ae:explorer"),
+    fail(15, DELEGATION_SKILL, "names an unknown agent ae:ghost2"),
+    fail(15, DELEGATION_SKILL, "names an unknown agent ae:phantom"),
+  ],
 });
 
 test("every expected check case is defined exactly once", () => {

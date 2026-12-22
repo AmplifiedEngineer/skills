@@ -21,6 +21,7 @@ Call each skill with the command in the last column. The skills marked "Other sk
 | `fix` | You | Fixes one small, well-understood bug with a failing test first. Stops and points to `plan` when the fix grows. | `/ae:fix` or `$fix` |
 | `handoff` | You | Saves a session handoff to `.ae/handoff.md`, or loads it in a fresh session. | `/ae:handoff` or `$handoff` |
 | `install-agents` | You, in Codex | Installs the ae agents into Codex. Claude Code gets them from the plugin, so it does not need this skill. | `$install-agents` |
+| `delegation` | Other skills | When to hand work to a subagent, which ae agent to pick, what the brief holds and how to check the result. | Not called directly |
 | `writing-style` | Other skills | The plain, simple-English rules for any prose a person reads. | Not called directly |
 | `engineering-standards` | Other skills | Guard rails for code design, commits, PRs, testing and deployment. | Not called directly |
 
