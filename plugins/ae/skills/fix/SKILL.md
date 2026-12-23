@@ -1,6 +1,6 @@
 ---
 name: fix
-description: Fixes one small, well-understood bug with a failing test first, the smallest change, focused tests and project checks. Use when the user says "fix this", "fix #123", "this is broken, the cause is X" or reports a bug whose cause is known or easy to find. If the cause is unknown, find it before you change code. For a bigger change use the plan skill.
+description: Fixes one small, well-understood bug with a failing test first, the smallest change, focused tests and project checks. Use when the user says "fix this", "fix issue 123", "this is broken, the cause is X" or reports a bug whose cause is known or easy to find. If the cause is unknown, find it before you change code. For a bigger change use the plan skill.
 model: sonnet
 effort: medium
 ---

@@ -223,7 +223,7 @@ function parseStream(stdout) {
     .filter((event) => event.type === "assistant" && !event.parent_tool_use_id)
     .flatMap((event) => event.message?.content ?? [])
     .filter((block) => block.type === "tool_use" && block.name === "Agent")
-    .map((block) => `${block.input?.model ?? "inherit"}/${block.input?.effort ?? "inherit"}`);
+    .map((block) => `${block.input?.subagent_type ?? "general"}:${block.input?.model ?? "inherit"}/${block.input?.effort ?? "inherit"}`);
   return { ...final, result: text || final.result, reviewer_models: spawns, limit: limitOf(final) };
 }
 

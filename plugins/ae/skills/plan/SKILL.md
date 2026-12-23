@@ -1,6 +1,6 @@
 ---
 name: plan
-description: Decides which documents an engineering task needs (plan, spec, ADR, PRD or report) and writes them. Also runs architecture reviews, reconstructs undocumented designs and detects architecture drift.
+description: Decides which documents an engineering task needs (plan, spec, ADR, PRD or report) and writes them. Also runs architecture reviews, reconstructs undocumented designs and detects architecture drift. Use when a task needs a plan, spec, ADR or PRD, or when the user says "plan this", "write a spec", "design this" or "review the architecture".
 model: opus
 effort: high
 ---
