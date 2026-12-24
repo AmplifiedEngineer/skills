@@ -20,7 +20,7 @@ const IMPLEMENT_DIR = "plugins/ae/skills/implement";
 const RESEARCH_DIR = "plugins/ae/skills/research";
 const REVIEW_DIR = "plugins/ae/skills/review";
 const COMMIT_DIR = "plugins/ae/skills/commit";
-const PR_DIR = "plugins/ae/skills/pull-request";
+const PR_DIR = "plugins/ae/skills/pr";
 const ATLASSIAN_DIR = "plugins/ae/skills/atlassian";
 const AUDIT_DIR = "plugins/ae/skills/audit";
 const PR_COMMENTS_DIR = "plugins/ae/skills/pr-comments";
@@ -36,7 +36,7 @@ const IMPLEMENT_SKILL = "plugins/ae/skills/implement/SKILL.md";
 const RESEARCH_SKILL = "plugins/ae/skills/research/SKILL.md";
 const REVIEW_SKILL = "plugins/ae/skills/review/SKILL.md";
 const COMMIT_SKILL = "plugins/ae/skills/commit/SKILL.md";
-const PR_SKILL = "plugins/ae/skills/pull-request/SKILL.md";
+const PR_SKILL = "plugins/ae/skills/pr/SKILL.md";
 const ATLASSIAN_SKILL = "plugins/ae/skills/atlassian/SKILL.md";
 const AUDIT_SKILL = "plugins/ae/skills/audit/SKILL.md";
 const PR_COMMENTS_SKILL = "plugins/ae/skills/pr-comments/SKILL.md";
@@ -152,6 +152,7 @@ const EXPECTED_CASE_IDS = [
   117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138,
   139,
   140,
+  141,
 ];
 
 const registeredIds = [];
@@ -397,6 +398,7 @@ const oldNameRows = [
   { id: 100, file: README, text: "the planner", reportedAs: "planner" },
   { id: 101, file: README, text: "the Implementer", reportedAs: "Implementer" },
   { id: 102, file: README, text: "$researcher", reportedAs: "researcher" },
+  { id: 141, file: README, text: "the pull-request skill", reportedAs: "pull-request" },
 ];
 
 for (const row of oldNameRows) {

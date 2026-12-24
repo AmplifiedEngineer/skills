@@ -1,13 +1,13 @@
 ---
-name: pull-request
-description: Opens a draft pull request for the current branch with a conventional-commit title and a short body, using plain git and gh. Use whenever the user wants to open or create a pull request, or ship a branch for review, even when the request only says "send this for review". To commit first, use the commit skill.
-model: haiku
+name: pr
+description: Opens a draft pull request for the current branch with a conventional-commit title and a short body, and, when asked, finishes it by reviewing it, fixing the findings, marking it ready and merging it. Uses plain git and gh. Use whenever the user wants to open or create a pull request, or ship a branch for review, even when the request only says "send this for review". Use the finish steps only when the user says "finish the PR", "land it" or "merge it". To commit first, use the commit skill.
+model: sonnet
 effort: high
 ---
 
 # Pull request
 
-Open a small pull request that a reviewer can read in under a minute. Use `git` and the GitHub CLI `gh`. You need no other tool.
+Open a small pull request that a reviewer can read in under a minute, and finish it when the user asks. Use `git` and the GitHub CLI `gh`. You need no other tool.
 
 Before you write the title or the body, load the writing-style skill: `ae:writing-style` in Claude Code when installed as a plugin, `writing-style` when copied in by hand, or `$writing-style` in Codex. Read its `conventional-commits` and `commits-and-prs` references. Before you judge size and readiness, load the engineering-standards skill the same way. If a skill will not load, say so and continue with the rules below.
 
@@ -33,7 +33,24 @@ The PR is new. If one is open for the branch, report its URL and stop.
 8. **Check the base.** If `gh pr view <branch> --json baseRefName -q .baseRefName` is not `<base>`, run `gh pr edit <branch> --base <base>`.
 9. **Report** the PR URL, the title, the base and that it is a draft.
 
-A human is never the first reviewer of unreviewed code. Mark the PR ready (`gh pr ready`) only when the user asks, and review it first with the review skill when it is installed.
+A human is never the first reviewer of unreviewed code. Opening a PR stops at the draft. To go further, follow Finish below.
+
+## Finish
+
+Run these steps only when the user asks to finish, land or merge a PR. The user names the PR number, or you use the PR of the current branch (`gh pr view --json number -q .number`). Stop at the first step that fails and report why.
+
+1. **Read the state.** Run `gh pr view <n> --json number,url,isDraft,state,headRefOid,baseRefName,mergeStateStatus`. Stop when the state is not `OPEN`. When the base is another open PR, stop and say that PR must merge first.
+2. **Review.** Load the review skill (`ae:review` in Claude Code when installed as a plugin, `review` when copied in by hand, or `$review` in Codex) and review the PR as a self-review, with no posting. When the skill is not available, stop: a PR that no review covered is never merged.
+3. **Fix.** Fix every finding that survived the review's sweep. Commit with the commit skill and push. A fix that changes the code means the review no longer covers the head, so review again. Stop after two fix rounds and report what is left.
+4. **Check the text.** The title and the body follow steps 4 to 6 above. Fix a miss with `gh pr edit`.
+5. **Mark ready.** Run `gh pr ready <n>` when the PR is a draft.
+6. **Merge.** Merge only when the user asked to merge, a review covered the current head, and `gh pr checks <n>` shows no failing check. Run `gh pr merge <n>`. A merge queue rejects `--auto`, so do not add it. Wait until `gh pr view <n> --json state -q .state` reads `MERGED`, and poll it every 30 seconds for up to 10 minutes. Report `MERGED`, or say it is still waiting.
+
+Finish rules:
+
+- Never use `--admin`, `--delete-branch` or a force-push.
+- Never merge a PR that a review did not cover, or that has a failing check.
+- A queue that closes the PR or reports a conflict is a stop. Report it. Do not retry with a different merge method.
 
 ## Stacked PRs
 
