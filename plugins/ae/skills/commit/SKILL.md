@@ -1,6 +1,6 @@
 ---
 name: commit
-description: Commits finished work with a conventional-commit message and pushes the branch, using plain git. Use whenever the user wants to commit, save or push their changes, even when the request only says "send this up". To open a pull request afterwards, use the pull-request skill.
+description: Commits finished work with a conventional-commit message and pushes the branch, using plain git. Use whenever the user wants to commit, save or push their changes, even when the request only says "send this up". To open a pull request afterwards, use the pr skill.
 model: haiku
 effort: high
 ---
@@ -39,4 +39,4 @@ Before you write the message, load the writing-style skill: `ae:writing-style` i
 6. **Commit.** Write the message to a file, then run `git commit --file <file>`. Add `--gpg-sign` when `git config --get user.signingkey` prints a key. Add `--signoff` unless the user asked to leave it off or the message already carries a `Signed-off-by` line. Amend only when the user asked to.
 7. **If a hook fails,** fix the cause, stage again and make a new commit. Do not amend to get past it.
 8. **Rebase when behind, then push.** Run `git fetch origin <default>`. If `git rev-list --count HEAD..origin/<default>` is above 0 and the branch has not been pushed yet, run `git rebase origin/<default>`. On a conflict, run `git rebase --abort` and tell the user to rebase by hand. Do not rebase a branch that was already pushed. If `git rev-list --merges origin/<default>..HEAD` lists anything, stop and say so. Push with `git push -u origin HEAD`.
-9. **Report** the short SHA, the branch and the message in a few lines. When the user wants a pull request, point to the pull-request skill.
+9. **Report** the short SHA, the branch and the message in a few lines. When the user wants a pull request, point to the pr skill.

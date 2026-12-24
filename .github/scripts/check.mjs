@@ -40,10 +40,10 @@ const INSTALL_PREFIX_ASSIGNMENTS = [
   [`${INSTALL_SKILL_DIR}/scripts/install.ps1`, `$prefix = '${INSTALL_FILE_PREFIX}'`],
 ];
 const BUILD_AGENTS_COMMAND = "node .github/scripts/build-agents.mjs";
-const SKILL_NAMES = ["plan", "implement", "research", "review", "commit", "pull-request", "atlassian", "audit", "pr-comments", "debug", "fix", "handoff", "install-agents", "delegation", "writing-style", "engineering-standards"];
+const SKILL_NAMES = ["plan", "implement", "research", "review", "commit", "pr", "atlassian", "audit", "pr-comments", "debug", "fix", "handoff", "install-agents", "delegation", "writing-style", "engineering-standards"];
 const SKILL_FILE = "SKILL.md";
 const OLD_NAME_PATTERN =
-  /engineering[ -](architect|implementation|context)|\b(planner|implementer|researcher)\b/gi;
+  /engineering[ -](architect|implementation|context)|\b(planner|implementer|researcher)\b|(?<![\w-])pull-request(?![\w-])/gi;
 const LINK_PREFIXES = ["../", "references/", "workflows/", "templates/", "examples/", "agents/"];
 const SKIP_PREFIXES = ["docs/", ".ae/", "#"];
 const STORAGE_PLAN = "plugins/ae/skills/plan/references/document-storage.md";

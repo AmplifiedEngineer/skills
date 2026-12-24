@@ -13,7 +13,7 @@ Call each skill with the command in the last column. The skills marked "Other sk
 | `research` | You, or the plan and implement skills | Finds project information across repositories, issue trackers and documentation, and answers with sources. | `/ae:research` or `$research` |
 | `review` | You | Reviews a pull request (alone or in a stack), a branch or a diff. Each finding has the exact code, the failure it causes and one fix. | `/ae:review` or `$review` |
 | `commit` | You | Commits finished work with a conventional-commit message and pushes the branch, using plain git. | `/ae:commit` or `$commit` |
-| `pull-request` | You | Opens a draft pull request with a conventional-commit title and a short body, using plain git and gh. | `/ae:pull-request` or `$pull-request` |
+| `pr` | You | Opens a draft pull request with a conventional-commit title and a short body, and finishes it on request (review, fix, ready, merge), using plain git and gh. | `/ae:pr` or `$pr` |
 | `atlassian` | You, or any skill when a task names a Jira key or a Confluence page | Reaches Jira and Confluence through the Atlassian MCP server, `acli` or `twg`, in that order. | `/ae:atlassian` or `$atlassian` |
 | `audit` | You | Audits a whole repository in four read-only phases, with a `file:line` citation for every finding. | `/ae:audit` or `$audit` |
 | `pr-comments` | You | Works through the unresolved review comments on a pull request. Posts replies only after you approve them. | `/ae:pr-comments` or `$pr-comments` |

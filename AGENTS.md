@@ -28,7 +28,7 @@ Do not put development files inside `plugins/ae/`. The smoke test fails if an in
 - `plugins/ae/skills/research`: user-facing. Finds project information and answers with sources. The plan, implement and review skills also call it.
 - `plugins/ae/skills/review`: user-facing. Reviews a pull request (alone or in a stack), a branch or a diff and reports checked findings.
 - `plugins/ae/skills/commit`: user-facing. Commits finished work with a conventional message and pushes the branch, with plain git.
-- `plugins/ae/skills/pull-request`: user-facing. Opens a draft pull request, with plain git and gh. It loads the writing-style and engineering-standards skills.
+- `plugins/ae/skills/pr`: user-facing. Opens a draft pull request and, when asked, finishes it: self-review with the review skill, fixes, ready and merge. Plain git and gh. It loads the writing-style and engineering-standards skills.
 - `plugins/ae/skills/atlassian`: user-facing. Reaches Jira and Confluence through the Atlassian MCP server, acli or twg, in that order. Call it when a task names a Jira key or a Confluence page.
 - `plugins/ae/skills/audit`: user-facing. A read-only, four-phase whole-repo audit with `file:line` citations. It pins `model: opus` and `effort: high`.
 - `plugins/ae/skills/pr-comments`: user-facing. Works through unresolved review comments on a pull request with gh, and posts replies only after approval.
@@ -37,8 +37,8 @@ Do not put development files inside `plugins/ae/`. The smoke test fails if an in
 - `plugins/ae/skills/handoff`: user-facing. Saves a session handoff to `.ae/handoff.md` with facts from git, or loads it and compares it with the repo.
 - `plugins/ae/skills/install-agents`: user-facing. Installs the ae agents into the Codex agents folder. Claude Code gets them from the plugin.
 - `plugins/ae/skills/delegation`: loaded by other skills and by the agent, not called by users. When to start a subagent, which ae agent to pick, what the brief must hold and how to check the result. The audit, implement, plan and review skills load it.
-- `plugins/ae/skills/writing-style`: loaded by other skills and by the agent, not called by users. The plain, simple-English rules for any prose a person will read. The atlassian, commit, fix, plan, implement, pull-request, research, review, audit, debug, handoff and pr-comments skills load it.
-- `plugins/ae/skills/engineering-standards`: loaded by other skills and by the agent, not called by users. Guard rails for code design, commits, PRs, testing and deployment. The commit, debug, fix, handoff, implement, pull-request and review skills follow it.
+- `plugins/ae/skills/writing-style`: loaded by other skills and by the agent, not called by users. The plain, simple-English rules for any prose a person will read. The atlassian, commit, fix, plan, implement, pr, research, review, audit, debug, handoff and pr-comments skills load it.
+- `plugins/ae/skills/engineering-standards`: loaded by other skills and by the agent, not called by users. Guard rails for code design, commits, PRs, testing and deployment. The commit, debug, fix, handoff, implement, pr and review skills follow it.
 
 The document storage contract is [plugins/ae/skills/plan/references/document-storage.md](plugins/ae/skills/plan/references/document-storage.md).
 
@@ -58,7 +58,7 @@ Run these from the repository root. They need Node 26; the tests also need `git`
 
 Evals live in `.github/evals/`. Run one with `node .github/evals/run.mjs <skill> [--provider claude|codex] [--case <id>] [--runs <n>] [--model <name>] [--effort <level>] [--configs with_skill,baseline]`. The selected CLI runs each case with and without the skill, and that same host grades the report against the expected findings or situations. The default provider is `claude`; Codex uses its CLI default model unless `--model` is supplied, and ignores user configuration to isolate personal plugins and settings. `--effort` sets the run's effort: `--effort` for Claude Code, `model_reasoning_effort` for Codex. The grader keeps its own fixed model and effort, so a comparison changes only the agent under test. Results go to `.ae/evals/<provider>/`, which is gitignored. Pass `--out` to keep each model and effort in its own folder.
 
-Run evals locally, never in CI. Before opening a pull request that changes a file under `plugins/ae/skills/` or `plugins/ae/agents/`, run the suites that the change affects (`plan`, `implement` or `review`) for both `claude` and `codex`, with the default three runs and both `with_skill` and `baseline` configurations. For `review`, a small fixed set of cases is enough: `rb-maui-3181`, `rb-katana-openapi-client-309` and `playbook-777`, one run each against `main` and the branch. Review the tables, confirm the `with_skill` runs meet the expected findings or handlings, and confirm every fixture check passes. Investigate and fix failures, then rerun the affected suite before opening the pull request. A change that skips a suite says so in the pull request description. The `atlassian`, `audit`, `commit`, `debug`, `delegation`, `engineering-standards`, `fix`, `handoff`, `pull-request`, `pr-comments`, `research` and `writing-style` skills do not have eval suites yet.
+Run evals locally, never in CI. Before opening a pull request that changes a file under `plugins/ae/skills/` or `plugins/ae/agents/`, run the suites that the change affects (`plan`, `implement` or `review`) for both `claude` and `codex`, with the default three runs and both `with_skill` and `baseline` configurations. For `review`, a small fixed set of cases is enough: `rb-maui-3181`, `rb-katana-openapi-client-309` and `playbook-777`, one run each against `main` and the branch. Review the tables, confirm the `with_skill` runs meet the expected findings or handlings, and confirm every fixture check passes. Investigate and fix failures, then rerun the affected suite before opening the pull request. A change that skips a suite says so in the pull request description. The `atlassian`, `audit`, `commit`, `debug`, `delegation`, `engineering-standards`, `fix`, `handoff`, `pr`, `pr-comments`, `research` and `writing-style` skills do not have eval suites yet.
 
 Every eval run calls a model and costs money. The `.github/workflows/evals.yml` workflow is disabled in GitHub, so no pull request runs it. It stays in the repository for manual `workflow_dispatch` runs if you enable it again. It reads the Claude Code federation secrets (`ANTHROPIC_FEDERATION_RULE_ID`, `ANTHROPIC_ORGANIZATION_ID`, `ANTHROPIC_SERVICE_ACCOUNT_ID`, `ANTHROPIC_WORKSPACE_ID`) and the Codex `OPENAI_API_KEY`. Include the local results for both providers in the pull request description. In Codex runs, the runner copies the repository's skills into the isolated case workspace for the `with_skill` configuration. The `baseline` configuration does not receive those copied skills.
 
@@ -75,9 +75,10 @@ A user-facing skill pins `model` and `effort` in its frontmatter, sized to its w
 | plan | opus | high | Design with many trade-offs and no open decisions left. |
 | implement | sonnet | high | Writes and verifies code. |
 | review | sonnet | high | Checked findings on a diff. |
-| commit, pull-request | haiku | high | Turns a diff or git facts into short text. |
+| commit | haiku | high | Turns a diff or git facts into short text. |
+| pr | sonnet | high | Opens a PR, and finishes it: reviews, fixes and merges. PR flows through `gh` failed on haiku. |
 
-Change a pin only with evidence. For plan, implement and review, compare configurations with the eval runner's `--model` flag before and after. The commit and pull-request skills have no eval suite, so change their pins only after a recorded failure in real use.
+Change a pin only with evidence. For plan, implement and review, compare configurations with the eval runner's `--model` flag before and after. The commit and pr skills have no eval suite, so change their pins only after a recorded failure in real use.
 
 ## Releases
 
