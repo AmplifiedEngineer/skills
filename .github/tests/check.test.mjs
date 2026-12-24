@@ -151,6 +151,7 @@ const EXPECTED_CASE_IDS = [
   86, 87, 94, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 112, 113, 114, 115, 116,
   117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138,
   139,
+  140,
 ];
 
 const registeredIds = [];
@@ -976,6 +977,13 @@ defineCase({
     fail(15, DELEGATION_SKILL, "names an unknown agent ae:ghost2"),
     fail(15, DELEGATION_SKILL, "names an unknown agent ae:phantom"),
   ],
+});
+
+defineCase({
+  id: 140,
+  fault: "put an unquoted ' #' into the fix skill description",
+  apply: (copy) => copy.replace(FIX_SKILL, /"fix issue 123"/, '"fix #123"'),
+  lines: [fail(5, FIX_SKILL, "description needs quotes or no ' #' and ': '")],
 });
 
 test("every expected check case is defined exactly once", () => {

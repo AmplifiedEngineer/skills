@@ -112,6 +112,7 @@ const REASON_README_MISSING = "README missing";
 const REASON_NO_ROOT = "cannot change into repo root";
 const REASON_NO_FILES = "no files match";
 const REASON_MISSING_NAME = "missing name";
+const REASON_BAD_DESCRIPTION = "description needs quotes or no ' #' and ': '";
 const REASON_DIFFERS = "differs from";
 const REASON_WRONG_SOURCE = `plugin source is not ${PLUGIN_SOURCE}`;
 const REASON_UNEXPECTED_STATUS = "unexpected Status line";
@@ -136,6 +137,9 @@ const STATUS_LINE_PREFIX = "Status: ";
 const TITLE_PREFIX = "# ";
 const SECTION_PREFIX = "## ";
 const NAME_KEY_PREFIX = "name:";
+const DESCRIPTION_KEY_PREFIX = "description:";
+// In an unquoted YAML value, " #" starts a comment and ": " starts a mapping, which cuts the text short.
+const YAML_UNSAFE_PLAIN = /( #|: )/;
 const FRONTMATTER_FENCE = "---";
 const MD_LINK_PATTERN = /\]\([^)]*\)/g;
 const MD_LINK_OPEN = "](";
@@ -378,6 +382,17 @@ function skillFrontmatterName(file) {
   return "";
 }
 
+// The raw `description:` value from the frontmatter, or "" when there is none.
+function skillFrontmatterDescription(file) {
+  const block = splitFrontmatter(readText(file) ?? "")?.block ?? [];
+  const line = block.find((l) => l.startsWith(DESCRIPTION_KEY_PREFIX));
+  return line === undefined ? "" : line.slice(DESCRIPTION_KEY_PREFIX.length).trim();
+}
+
+function descriptionIsSafe(value) {
+  return value.startsWith('"') || !YAML_UNSAFE_PLAIN.test(value);
+}
+
 function checkSkills() {
   const out = [];
   for (const name of SKILL_NAMES) {
@@ -393,6 +408,9 @@ function checkSkills() {
         out.push(fail(CHECK_SKILLS, skillFile, REASON_MISSING_NAME));
       } else if (found !== name) {
         out.push(fail(CHECK_SKILLS, skillFile, `name ${found} ${REASON_NAME_FOLDER}`));
+      }
+      if (!descriptionIsSafe(skillFrontmatterDescription(skillFile))) {
+        out.push(fail(CHECK_SKILLS, skillFile, REASON_BAD_DESCRIPTION));
       }
     }
   }

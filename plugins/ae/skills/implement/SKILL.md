@@ -1,6 +1,6 @@
 ---
 name: implement
-description: Execute an approved plan or spec in a repository, including focused verification, architecture compliance and implementation handover. Use when an approved document is ready to implement.
+description: Execute an approved plan or spec in a repository, including focused verification, architecture compliance and implementation handover. Use when an approved plan or spec is ready, or when the user says "implement this", "build it" or "go ahead".
 model: sonnet
 effort: high
 ---
