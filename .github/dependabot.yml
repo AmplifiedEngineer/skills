@@ -7,7 +7,7 @@ updates:
     cooldown:
       default-days: 7
   - package-ecosystem: npm
-    directory: /.github/tools
+    directory: /ci-tools
     schedule:
       interval: weekly
     cooldown:
