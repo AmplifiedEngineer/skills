@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Igor Santos
+# SPDX-License-Identifier: Apache-2.0
+#
+# Reruns the failed jobs of a check run when no runner picked up a job, a setup step broke or a
+# job timed out. A run where a build, lint or test step failed is left alone and stays red.
+
+name: ci-retry
+
+on:
+  workflow_run:
+    workflows: [check]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  rerun:
+    name: rerun runner failures
+    if: github.event.workflow_run.conclusion != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write # reruns the failed jobs
+    steps:
+      # Never check out the repo here: the run it follows can come from a pull request.
+      - uses: AmplifiedEngineer/workflows/ci/rerun@c3be72cd57f586e6be8d3d41900285dfcd41189d # v0.5.0
