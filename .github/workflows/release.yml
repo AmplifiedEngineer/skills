@@ -14,6 +14,9 @@ permissions: {}
 jobs:
   verify:
     name: release / verify
+    environment:
+      name: cicd
+      deployment: false
     # Runs started by Dependabot get Dependabot secrets, so the app token cannot be minted, and its
     # pull requests only bump tooling. A skipped job still satisfies the required check. The actor
     # is checked, not the author, so a person's push to a Dependabot branch still runs verify.
@@ -53,6 +56,11 @@ jobs:
           private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
           owner: AmplifiedEngineer
           repositories: skills
+          permission-contents: write
+          permission-pull-requests: write # merges main into the branch
+          permission-workflows: write # that merge can bring in workflow changes
+          permission-statuses: write
+          permission-actions: write # starts the check workflow
 
       - name: Check out the default branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,7 +68,7 @@ jobs:
           ref: main
           fetch-depth: 0
           fetch-tags: true
-          token: ${{ steps.app.outputs.token || github.token }}
+          persist-credentials: false
 
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -75,6 +83,9 @@ jobs:
   # Runs after the release job so the tag it may create is visible when the versions are computed.
   resync:
     name: resync
+    environment:
+      name: cicd
+      deployment: false
     needs: release
     if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -111,6 +122,11 @@ jobs:
           private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
           owner: AmplifiedEngineer
           repositories: skills
+          permission-contents: write
+          permission-pull-requests: write # merges main into the branch
+          permission-workflows: write # that merge can bring in workflow changes
+          permission-statuses: write
+          permission-actions: write # starts the check workflow
 
       - name: Check out the default branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -118,7 +134,7 @@ jobs:
           ref: main
           fetch-depth: 0
           fetch-tags: true
-          token: ${{ steps.app.outputs.token || github.token }}
+          persist-credentials: false
 
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -143,14 +159,18 @@ jobs:
   # So this job runs the shared release action with the app token instead of the shared workflow.
   release:
     name: release
+    environment:
+      name: cicd
+      deployment: false
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 75
     permissions:
       contents: read # the app token tags and creates the release
+    # Releases run one after the other in merge order, and none is dropped.
     concurrency:
       group: release-${{ github.repository }}
-      cancel-in-progress: false
+      queue: max
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
@@ -160,6 +180,9 @@ jobs:
             api.github.com:443
             github.com:443
 
+      # GitHub refuses the tag until release-gate passed on the commit.
+      - uses: AmplifiedEngineer/workflows/ci/await-check@d9dac8093f9e8e6bc959db222c255e10840cc61c # v0.8.0
+
       - name: Mint the igorjs app token
         id: app
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -168,6 +191,7 @@ jobs:
           private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
           owner: AmplifiedEngineer
           repositories: skills
+          permission-contents: write
 
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
