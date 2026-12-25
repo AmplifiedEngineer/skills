@@ -25,7 +25,7 @@ Do not put development files inside `plugins/ae/`. The smoke test fails if an in
 
 - `plugins/ae/skills/plan`: user-facing. Discovery, design, reviews and handover. A handover plan groups its increments into Segments (one pull request each) and passes a three-phase quality gate before approval.
 - `plugins/ae/skills/implement`: user-facing. Scoped code changes and verification. It delivers each Segment of the plan as its own branch and draft pull request.
-- `plugins/ae/skills/research`: user-facing. Finds project information and answers with sources. The plan, implement and review skills also call it.
+- `plugins/ae/skills/research`: user-facing. Finds project information and answers with sources. Its repo survey mode returns cited facts about a repository and stores nothing. The plan, implement and review skills also call it.
 - `plugins/ae/skills/review`: user-facing. Reviews a pull request (alone or in a stack), a branch or a diff and reports checked findings.
 - `plugins/ae/skills/commit`: user-facing. Commits finished work with a conventional message and pushes the branch, with plain git.
 - `plugins/ae/skills/pr`: user-facing. Opens a draft pull request and, when asked, finishes it: self-review with the review skill, fixes, ready and merge. Plain git and gh. It loads the writing-style and engineering-standards skills.
@@ -36,7 +36,7 @@ Do not put development files inside `plugins/ae/`. The smoke test fails if an in
 - `plugins/ae/skills/fix`: user-facing. Fixes one small, well-understood bug with a failing test first. It stops and points to the plan skill when the fix grows.
 - `plugins/ae/skills/handoff`: user-facing. Saves a session handoff to `.ae/handoff.md` with facts from git, or loads it and compares it with the repo.
 - `plugins/ae/skills/install-agents`: user-facing. Installs the ae agents into the Codex agents folder. Claude Code gets them from the plugin.
-- `plugins/ae/skills/delegation`: loaded by other skills and by the agent, not called by users. When to start a subagent, which ae agent to pick, what the brief must hold and how to check the result. The audit, implement, plan and review skills load it.
+- `plugins/ae/skills/delegation`: loaded by other skills and by the agent, not called by users. When to start a subagent, which ae agent to pick, what the brief must hold and how to check the result. The audit, implement, plan, research and review skills load it.
 - `plugins/ae/skills/writing-style`: loaded by other skills and by the agent, not called by users. The plain, simple-English rules for any prose a person will read. The atlassian, commit, fix, plan, implement, pr, research, review, audit, debug, handoff and pr-comments skills load it.
 - `plugins/ae/skills/engineering-standards`: loaded by other skills and by the agent, not called by users. Guard rails for code design, commits, PRs, testing and deployment. The commit, debug, fix, handoff, implement, pr and review skills follow it.
 
