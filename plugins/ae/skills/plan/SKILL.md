@@ -60,6 +60,7 @@ Multiple modes may be combined when necessary.
 - Quality attributes: `references/quality-attributes.md`
 - Security: `references/security-review.md`
 - Documentation lifecycle: `references/document-lifecycle.md`
+- Quality gate for implementation plans: `references/quality-gate.md`
 
 Read only the supporting material relevant to the current task.
 

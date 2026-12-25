@@ -23,8 +23,8 @@ Do not put development files inside `plugins/ae/`. The smoke test fails if an in
 
 ## Skills
 
-- `plugins/ae/skills/plan`: user-facing. Discovery, design, reviews and handover.
-- `plugins/ae/skills/implement`: user-facing. Scoped code changes and verification.
+- `plugins/ae/skills/plan`: user-facing. Discovery, design, reviews and handover. A handover plan groups its increments into Segments (one pull request each) and passes a three-phase quality gate before approval.
+- `plugins/ae/skills/implement`: user-facing. Scoped code changes and verification. It delivers each Segment of the plan as its own branch and draft pull request.
 - `plugins/ae/skills/research`: user-facing. Finds project information and answers with sources. The plan, implement and review skills also call it.
 - `plugins/ae/skills/review`: user-facing. Reviews a pull request (alone or in a stack), a branch or a diff and reports checked findings.
 - `plugins/ae/skills/commit`: user-facing. Commits finished work with a conventional message and pushes the branch, with plain git.
