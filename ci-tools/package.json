@@ -3,6 +3,6 @@
   "private": true,
   "description": "Pinned command line tools for the CI workflows.",
   "dependencies": {
-    "@anthropic-ai/claude-code": "2.1.312"
+    "@anthropic-ai/claude-code": "2.1.352"
   }
 }
