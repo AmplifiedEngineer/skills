@@ -45,7 +45,7 @@ Call the research skill when information is missing.
 | Handover | workflows/implementation-handover.md |
 
 ## Process
-Confirm objective, scope and acceptance criteria; inspect project guidance and implementation; identify affected components and risks; plan small increments; implement; review the diff; verify; update necessary documentation; report outcomes and limitations.
+Confirm objective, scope and acceptance criteria; inspect project guidance and implementation; identify affected components and risks; plan small increments and settle the Segments; implement one Segment at a time, each on its own branch with its own draft pull request; review the diff; verify; update necessary documentation; report outcomes and limitations.
 
 ## Supporting files
 - references/change-principles.md

@@ -16,8 +16,13 @@
 |---|---|---|
 | | | |
 
+## Segments
+| Segment | Branch | Base | PR | Status |
+|---|---|---|---|---|
+| | | | | |
+
 ## Steps
-1.
+1. (Segment: )
 
 ## Verification
 - Checks:

@@ -16,6 +16,11 @@
 |---|---|---|
 | | Passed / Failed / Skipped / Not run | |
 
+## Pull requests
+| Segment | Branch | Base | PR |
+|---|---|---|---|
+| | | | |
+
 ## Risks and limitations
 -
 
