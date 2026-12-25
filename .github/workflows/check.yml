@@ -11,21 +11,23 @@ on:
   # Started by the release workflow after it pushes a version commit. A commit that GITHUB_TOKEN
   # pushes does not start pull_request runs, so this trigger runs the check on that commit.
   workflow_dispatch:
+  schedule:
+    - cron: "11 4 * * *"
 
-permissions:
-  contents: read
-
-env:
-  CLAUDE_CODE_VERSION: 2.1.312
+permissions: {}
 
 concurrency:
-  group: check-${{ github.ref }}
-  cancel-in-progress: true
+  group: check-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  # A push to main always finishes, so main always has a full result.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
+    name: check
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -42,7 +44,9 @@ jobs:
         run: node --test ".github/tests/**/*.test.mjs"
 
       - name: Install Claude Code
-        run: npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+        run: |
+          npm ci --prefix .github/tools
+          echo "$PWD/.github/tools/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: Validate marketplace
         run: claude plugin validate .
@@ -52,3 +56,35 @@ jobs:
 
       - name: Install smoke test (Claude Code)
         run: node .github/scripts/smoke-install.mjs claude
+
+  zizmor:
+    name: zizmor
+    permissions:
+      contents: read
+    uses: AmplifiedEngineer/workflows/.github/workflows/zizmor.yml@d9dac8093f9e8e6bc959db222c255e10840cc61c # v0.8.0
+
+  # Both gates need always(): a failed job would skip them, and GitHub counts a skipped check as
+  # passed.
+  pr-gate:
+    name: pr-gate
+    if: always()
+    needs: [check, zizmor]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - uses: AmplifiedEngineer/workflows/ci/gate@d9dac8093f9e8e6bc959db222c255e10840cc61c # v0.8.0
+        with:
+          needs: ${{ toJSON(needs) }}
+
+  release-gate:
+    name: ${{ github.ref == 'refs/heads/main' && 'release-gate' || 'release-gate (preview)' }}
+    if: always()
+    needs: [check, zizmor]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - uses: AmplifiedEngineer/workflows/ci/gate@d9dac8093f9e8e6bc959db222c255e10840cc61c # v0.8.0
+        with:
+          needs: ${{ toJSON(needs) }}

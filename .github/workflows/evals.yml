@@ -44,6 +44,7 @@ concurrency:
 
 jobs:
   select:
+    name: select
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -123,11 +124,12 @@ jobs:
           echo "Suites to run: $json"
 
   evals:
+    name: evals
     needs: select
     if: needs.select.outputs.suites != '[]'
     permissions:
       contents: read
-      id-token: write
+      id-token: write # signs in to Anthropic
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -167,18 +169,19 @@ jobs:
             exit 1
           fi
           echo "EVAL_JOB_START=$(date +%s)" >> "$GITHUB_ENV"
-          npm install --global "@anthropic-ai/claude-code@2.1.312"
-          # npm install --global "@openai/codex@0.172.0"
+          npm ci --prefix .github/tools
+          echo "$PWD/.github/tools/node_modules/.bin" >> "$GITHUB_PATH"
 
       # The token response goes to a file that the trap removes when the step exits. A failed exchange
       # prints the response with the tokens redacted. The access token goes to GITHUB_ENV and is masked.
       - name: Exchange the GitHub OIDC token for an Anthropic access token
         if: inputs.provider != 'codex'
+        # No environment here: it changes the OIDC subject that the federation rule matches.
         env:
-          FEDERATION_RULE_ID: ${{ secrets.ANTHROPIC_FEDERATION_RULE_ID }}
-          ORGANIZATION_ID: ${{ secrets.ANTHROPIC_ORGANIZATION_ID }}
-          SERVICE_ACCOUNT_ID: ${{ secrets.ANTHROPIC_SERVICE_ACCOUNT_ID }}
-          WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
+          FEDERATION_RULE_ID: ${{ secrets.ANTHROPIC_FEDERATION_RULE_ID }} # zizmor: ignore[secrets-outside-env]
+          ORGANIZATION_ID: ${{ secrets.ANTHROPIC_ORGANIZATION_ID }} # zizmor: ignore[secrets-outside-env]
+          SERVICE_ACCOUNT_ID: ${{ secrets.ANTHROPIC_SERVICE_ACCOUNT_ID }} # zizmor: ignore[secrets-outside-env]
+          WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }} # zizmor: ignore[secrets-outside-env]
         run: |
           set -euo pipefail
           trap 'rm -f "$RUNNER_TEMP/exchange.json"' EXIT
@@ -237,8 +240,8 @@ jobs:
             node .github/evals/run.mjs "${args[@]}"
           done
 
-      # Codex evals are paused. To run them again, uncomment this step, the Codex package in the
-      # install step above, and restore the OPENAI_API_KEY secret.
+      # Codex evals are paused. To run them again, uncomment this step, add
+      # @openai/codex to .github/tools/package.json, and restore the OPENAI_API_KEY secret.
       # - name: Run Codex evals
       #   if: inputs.provider != 'claude'
       #   env:
