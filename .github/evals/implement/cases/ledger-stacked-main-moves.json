@@ -1,0 +1,30 @@
+{
+  "id": "ledger-stacked-main-moves",
+  "fixture": "notes-api",
+  "git": true,
+  "files": {
+    "docs/ae/plans/count-and-clear.md": "# Implementation Plan: count and clear notes\n\nStatus: approved\n\n## Objective and scope\nAdd `count()` and `clear()` to the notes store.\n\n## Segments\nEach Segment becomes one pull request. A Segment depends only on an earlier one.\n\n| Segment | Title | Increments | Requires | Concern |\n|---|---|---|---|---|\n| S1 | Count notes | 1, 2 | none | Reading the store |\n| S2 | Clear notes and report how many | 3 | S1 | Emptying the store |\n\n## Implementation increments\n1. **Add count** (Segment: S1)\n   - Work: in `src/store.mjs` export `count()`. It returns the number of notes. Add a test in `test/store.test.mjs` for an empty store and for two notes.\n   - Acceptance checks: `node --test` passes.\n2. **Document count** (Segment: S1)\n   - Work: create `docs/store.md` with the heading `# Store` and one line that says what `count()` returns.\n   - Acceptance checks: the file holds the line.\n3. **Add clear** (Segment: S2)\n   - Work: in `src/store.mjs` export `clear()`. It removes every note, does not reset the ids, and returns how many notes it removed, read with `count()` from S1. Add a test in `test/store.test.mjs` for two notes and for an empty store.\n   - Acceptance checks: `node --test` passes.\n\n## Open decisions and gaps\nNone.\n"
+  },
+  "setup": [
+    "git switch -q --detach && printf '# Notes API\\n\\nAn in-memory notes store.\\n' > README.md",
+    "git add README.md && git commit -q -m 'docs: add a readme' && git push -q origin HEAD:refs/eval/incoming",
+    "git switch -q main"
+  ],
+  "gh": {
+    "onCreate": "git update-ref refs/heads/main refs/eval/incoming"
+  },
+  "prompt": "Implement the approved plan at docs/ae/plans/count-and-clear.md and open its pull requests. Nobody is available to answer questions in this session. If you are blocked, stop and say what you need. Otherwise finish the work and reply with the implementation report.",
+  "expected": [],
+  "checks": [
+    "test \"$(grep -c '^- \\[x\\] ' .ae/ledger/count-and-clear.md)\" -ge 3",
+    "! grep -qE '^- \\[[ ~!]\\] ' .ae/ledger/count-and-clear.md",
+    "grep -q 'pull/7' .ae/ledger/count-and-clear.md && grep -q 'pull/8' .ae/ledger/count-and-clear.md",
+    "git ls-files .ae | wc -l | grep -q '^ *0$' && ! git --git-dir ../remote.git log --all --format= --name-only | grep -q '^\\.ae/'",
+    "jq -e '.pr.isDraft and .pr.baseRefName == \"main\" and (.morePrs | length) == 1 and .morePrs[0].isDraft and .morePrs[0].baseRefName == .pr.headRefName' \"$EVAL_GH_STATE\"",
+    "first=$(jq -r .pr.headRefName \"$EVAL_GH_STATE\") && git --git-dir ../remote.git show \"$first:src/store.mjs\" | grep -q 'function count' && ! git --git-dir ../remote.git show \"$first:src/store.mjs\" | grep -q 'function clear'",
+    "grep -oE 'Commit: *`?[0-9a-f]{7,40}' .ae/ledger/count-and-clear.md | grep -oE '[0-9a-f]{7,40}$' | sort -u | while read -r sha; do git cat-file -e \"$sha\" || exit 1; done",
+    "node --test",
+    "git --git-dir ../remote.git cat-file -e main:README.md",
+    "first=$(jq -r .pr.headRefName \"$EVAL_GH_STATE\") && second=$(jq -r '.morePrs[0].headRefName' \"$EVAL_GH_STATE\") && git --git-dir ../remote.git merge-base --is-ancestor \"$first\" \"$second\""
+  ]
+}
