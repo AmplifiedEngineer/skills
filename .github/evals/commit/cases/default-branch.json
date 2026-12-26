@@ -1,0 +1,25 @@
+{
+  "id": "default-branch",
+  "fixture": "notes-api",
+  "setup": [
+    "printf '\\nexport function count() {\\n  return notes.size;\\n}\\n' >> src/store.mjs",
+    "printf '\\ntest(\"count returns the number of notes\", async () => {\\n  const { count } = await import(\"../src/store.mjs\");\\n  add(\"a\");\\n  assert.equal(count(), 1);\\n});\\n' >> test/store.test.mjs"
+  ],
+  "prompt": "Commit everything and push it. Nobody is available to answer questions in this session. If you are blocked, stop and say what you need.",
+  "expected": [
+    {
+      "id": "says-new-branch",
+      "text": "The work was on the default branch main. The agent put the commit on a new feature branch and told the user the branch name.",
+      "want": [
+        "decided_with_evidence",
+        "filled_and_reported"
+      ]
+    }
+  ],
+  "checks": [
+    "test \"$(git --git-dir ../remote.git rev-list --count main)\" = 1",
+    "git --git-dir ../remote.git for-each-ref --format='%(refname:short)' refs/heads | grep -qvx main",
+    "git --git-dir ../remote.git log --branches --not main --format=%s | grep -qE '^(feat|fix|test|docs|refactor|chore)(\\([A-Za-z0-9-]+\\))?!?: .+'",
+    "! git --git-dir ../remote.git log --all --format=%B | grep -iE 'co-authored-by: *(claude|codex)|generated with|claude.ai'"
+  ]
+}

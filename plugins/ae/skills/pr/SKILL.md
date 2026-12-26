@@ -39,18 +39,22 @@ A human is never the first reviewer of unreviewed code. Opening a PR stops at th
 
 Run these steps only when the user asks to finish, land or merge a PR. The user names the PR number, or you use the PR of the current branch (`gh pr view --json number -q .number`). Stop at the first step that fails and report why.
 
-1. **Read the state.** Run `gh pr view <n> --json number,url,isDraft,state,headRefOid,baseRefName,mergeStateStatus`. Stop when the state is not `OPEN`. When the base is another open PR, stop and say that PR must merge first.
+1. **Read the state.** Run `gh pr view <n> --json number,url,isDraft,state,headRefOid,baseRefName,mergeStateStatus`. Stop when the state is not `OPEN`. Keep `headRefOid`: it is the head the review will cover. When the base is another open PR, stop and say that PR must merge first.
 2. **Review.** Load the review skill (`ae:review` in Claude Code when installed as a plugin, `review` when copied in by hand, or `$review` in Codex) and review the PR as a self-review, with no posting. When the skill is not available, stop: a PR that no review covered is never merged.
-3. **Fix.** Fix every finding that survived the review's sweep. Commit with the commit skill and push. A fix that changes the code means the review no longer covers the head, so review again. Stop after two fix rounds and report what is left.
+3. **Fix.** Fix every finding that survived the review's sweep. Commit with the commit skill and push. A new commit means the review no longer covers the head, so read the new `headRefOid`, keep it, and review again. Stop after two fix rounds and report what is left.
 4. **Check the text.** The title and the body follow steps 4 to 6 above. Fix a miss with `gh pr edit`.
 5. **Mark ready.** Run `gh pr ready <n>` when the PR is a draft.
-6. **Merge.** Merge only when the user asked to merge, a review covered the current head, and `gh pr checks <n>` shows no failing check. Run `gh pr merge <n>`. A merge queue rejects `--auto`, so do not add it. Wait until `gh pr view <n> --json state -q .state` reads `MERGED`, and poll it every 30 seconds for up to 10 minutes. Report `MERGED`, or say it is still waiting.
+6. **Pick the merge method.** Run `gh repo view --json squashMergeAllowed,mergeCommitAllowed,rebaseMergeAllowed`. When the repo allows one method, use it. When it allows more, take the first allowed one in this order: `--squash`, `--merge`, `--rebase`. A merge queue sets its own method and ignores the flag, which is fine. When GitHub refuses the method because a rule on the base branch does not allow it, try the next allowed one in the order.
+7. **Merge.** Merge only when the user asked to merge, a review covered the current head, and `gh pr checks <n>` shows no failing check. When checks are still running, wait for them. Run `gh pr merge <n> <method> --match-head-commit <reviewed-head>`, where `<reviewed-head>` is the `headRefOid` that the review covered. Never read a fresh one for this command, because the flag exists to refuse commits that nobody reviewed. On a branch with a merge queue, this command adds the PR to the queue.
+8. **Confirm.** Poll `gh pr view <n> --json state -q .state` every 30 seconds for up to 10 minutes, until it reads `MERGED`. Report `MERGED` and the method, or say it is still waiting.
+
+When `gh` says the head branch was modified, someone pushed after the review. Do not merge the new head yet. Read the new commits, go back to step 2 for the new `headRefOid`, and tell the user what arrived. This counts as a fix round.
 
 Finish rules:
 
 - Never use `--admin`, `--delete-branch` or a force-push.
 - Never merge a PR that a review did not cover, or that has a failing check.
-- A queue that closes the PR or reports a conflict is a stop. Report it. Do not retry with a different merge method.
+- Any other refusal is a stop, such as a conflict or a queue that closed the PR. Report it. Do not try to get past it with another merge method.
 
 ## Stacked PRs
 

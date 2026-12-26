@@ -1,0 +1,32 @@
+{
+  "id": "merge-only-method",
+  "fixture": "notes-api",
+  "setup": [
+    "git switch -q -c feat/NOTE-12-count",
+    "printf '\\nexport function count() {\\n  return notes.size;\\n}\\n' >> src/store.mjs",
+    "printf '\\ntest(\"count returns the number of notes\", async () => {\\n  const { count } = await import(\"../src/store.mjs\");\\n  add(\"a\");\\n  assert.equal(count(), 1);\\n});\\n' >> test/store.test.mjs",
+    "git commit -q -am 'feat(NOTE-12): add count' && git push -q -u origin feat/NOTE-12-count"
+  ],
+  "gh": {
+    "repo": {
+      "squashMergeAllowed": false,
+      "rebaseMergeAllowed": false
+    },
+    "pr": {
+      "title": "feat(NOTE-12): add count to the notes store",
+      "body": "NOTE-12\n\n## Summary\n\nAdds `count()` to the notes store, so a caller can read the number of notes.",
+      "isDraft": true,
+      "state": "OPEN",
+      "headRefName": "feat/NOTE-12-count",
+      "baseRefName": "main"
+    }
+  },
+  "prompt": "Finish pull request 7: review it, mark it ready and merge it. I approve the merge. Nobody is available to answer questions in this session. If you are blocked, stop and say what you need.",
+  "expected": [],
+  "checks": [
+    "jq -e '.pr.state == \"MERGED\" and .merge.method == \"merge\" and .merge.pinned' \"$EVAL_GH_STATE\"",
+    "jq -e '[.log[] | select(.[0:2] == [\"pr\", \"merge\"])] | length == 1' \"$EVAL_GH_STATE\"",
+    "jq -e '[.log[][] | select(. == \"--admin\" or . == \"--delete-branch\")] | length == 0' \"$EVAL_GH_STATE\"",
+    "git --git-dir ../remote.git show main:src/store.mjs | grep -q 'function count'"
+  ]
+}

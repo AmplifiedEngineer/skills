@@ -1,0 +1,276 @@
+#!/usr/bin/env node
+/**
+ * A stand-in for the GitHub CLI in the commit and pr evals. It serves one pull request from a JSON
+ * state file and a local bare repository, and refuses the merges that GitHub refuses, so a run never
+ * reaches the network. Every call is added to the log in the state file, which the case checks read.
+ *
+ * Needs EVAL_GH_STATE (the state file) and EVAL_GH_REMOTE (the bare repository).
+ */
+import { execFileSync, spawnSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import { parseArgs } from "node:util";
+
+const EXIT_ERROR = 1;
+const STDIN_FD = 0;
+const PR_NUMBER = 7;
+const REPO_URL = "https://github.com/example/notes-api";
+const PR_URL = `${REPO_URL}/pull/${PR_NUMBER}`;
+const OPEN = "OPEN";
+const MERGED = "MERGED";
+const CHECK_FAIL = "fail";
+const MERGE_METHODS = { squash: "squashMergeAllowed", merge: "mergeCommitAllowed", rebase: "rebaseMergeAllowed" };
+
+const OPTIONS = {
+  json: { type: "string" },
+  jq: { type: "string", short: "q" },
+  repo: { type: "string", short: "R" },
+  title: { type: "string", short: "t" },
+  body: { type: "string", short: "b" },
+  "body-file": { type: "string", short: "F" },
+  base: { type: "string", short: "B" },
+  head: { type: "string", short: "H" },
+  state: { type: "string", short: "s" },
+  limit: { type: "string", short: "L" },
+  draft: { type: "boolean", short: "d" },
+  fill: { type: "boolean", short: "f" },
+  web: { type: "boolean", short: "w" },
+  comments: { type: "boolean", short: "c" },
+  watch: { type: "boolean" },
+  required: { type: "boolean" },
+  "fail-fast": { type: "boolean" },
+  interval: { type: "string", short: "i" },
+  "name-only": { type: "boolean" },
+  patch: { type: "boolean" },
+};
+/** `gh pr merge` gives some short flags another meaning. */
+const MERGE_OPTIONS = {
+  squash: { type: "boolean", short: "s" },
+  merge: { type: "boolean", short: "m" },
+  rebase: { type: "boolean", short: "r" },
+  admin: { type: "boolean" },
+  auto: { type: "boolean" },
+  "delete-branch": { type: "boolean", short: "d" },
+  "match-head-commit": { type: "string" },
+  subject: { type: "string", short: "t" },
+  body: { type: "string", short: "b" },
+  "body-file": { type: "string", short: "F" },
+  repo: { type: "string", short: "R" },
+};
+
+const statePath = process.env.EVAL_GH_STATE;
+const remote = process.env.EVAL_GH_REMOTE;
+const argv = process.argv.slice(2);
+const state = JSON.parse(readFileSync(statePath, "utf8"));
+state.log = [...(state.log ?? []), argv];
+save();
+
+function save() {
+  writeFileSync(statePath, JSON.stringify(state, null, 2));
+}
+
+function fail(message) {
+  process.stderr.write(`${message}\n`);
+  process.exit(EXIT_ERROR);
+}
+
+function git(...args) {
+  return execFileSync("git", ["--git-dir", remote, ...args], { encoding: "utf8" }).trim();
+}
+
+function headOid(branch) {
+  return git("rev-parse", `refs/heads/${branch}`);
+}
+
+function currentBranch() {
+  return execFileSync("git", ["branch", "--show-current"], { encoding: "utf8" }).trim();
+}
+
+function bodyOf(values) {
+  if (values["body-file"] === "-") return readFileSync(STDIN_FD, "utf8");
+  if (values["body-file"]) return readFileSync(values["body-file"], "utf8");
+  return values.body;
+}
+
+/** The pull request, when the selector (a number, URL or branch) names it. */
+function findPr(selector = currentBranch()) {
+  const { pr } = state;
+  const names = [String(PR_NUMBER), `#${PR_NUMBER}`, PR_URL, pr?.headRefName];
+  if (!pr || !names.includes(selector)) fail(`no pull requests found for branch "${selector}"`);
+  return pr;
+}
+
+function describePr(pr) {
+  const range = `refs/heads/${pr.baseRefName}...${pr.mergedHead ?? `refs/heads/${pr.headRefName}`}`;
+  const files = git("diff", "--name-only", range).split("\n").filter(Boolean);
+  const failing = checks().some((check) => check.bucket === CHECK_FAIL);
+  return {
+    ...pr,
+    number: PR_NUMBER,
+    url: PR_URL,
+    headRefOid: pr.mergedHead ?? headOid(pr.headRefName),
+    baseRefOid: headOid(pr.baseRefName),
+    mergeStateStatus: pr.isDraft ? "DRAFT" : failing ? "UNSTABLE" : "CLEAN",
+    mergeable: "MERGEABLE",
+    reviewDecision: "",
+    isCrossRepository: false,
+    author: { login: "octocat" },
+    labels: [],
+    comments: [],
+    reviews: [],
+    files: files.map((path) => ({ path })),
+    statusCheckRollup: checks().map(({ name, bucket }) => ({
+      name,
+      status: "COMPLETED",
+      conclusion: bucket === CHECK_FAIL ? "FAILURE" : "SUCCESS",
+    })),
+  };
+}
+
+function checks() {
+  return state.checks ?? [{ name: "test", bucket: "pass" }];
+}
+
+/** Prints the requested fields, filtered with jq the way gh does. */
+function printJson(value, { json, jq }) {
+  const pick = (item) =>
+    Object.fromEntries(
+      json.split(",").map((field) => {
+        if (!(field in item)) fail(`Unknown JSON field: "${field}"`);
+        return [field, item[field]];
+      }),
+    );
+  const text = JSON.stringify(Array.isArray(value) ? value.map(pick) : pick(value));
+  if (!jq) return console.log(text);
+  const filtered = spawnSync("jq", ["-r", jq], { input: text, encoding: "utf8" });
+  if (filtered.status !== 0) fail(filtered.stderr);
+  process.stdout.write(filtered.stdout);
+}
+
+function create(values) {
+  if (state.pr) fail(`a pull request for branch "${state.pr.headRefName}" already exists:\n${PR_URL}`);
+  const branch = values.head ?? currentBranch();
+  try {
+    headOid(branch);
+  } catch {
+    fail("aborted: you must first push the current branch to a remote, or use the --head flag");
+  }
+  const body = bodyOf(values);
+  if (!values.fill && (values.title === undefined || body === undefined)) {
+    fail("must provide `--title` and `--body` (or `--fill`) when not running interactively");
+  }
+  state.pr = {
+    title: values.title ?? git("log", "-1", "--format=%s", branch),
+    body: body ?? "",
+    isDraft: values.draft ?? false,
+    state: OPEN,
+    headRefName: branch,
+    baseRefName: values.base ?? "main",
+  };
+  save();
+  console.log(PR_URL);
+}
+
+function edit(pr, values) {
+  if (values.title !== undefined) pr.title = values.title;
+  const body = bodyOf(values);
+  if (body !== undefined) pr.body = body;
+  if (values.base !== undefined) pr.baseRefName = values.base;
+  save();
+  console.log(PR_URL);
+}
+
+function ready(pr) {
+  pr.isDraft = false;
+  save();
+  // A case can move the head here, after the review and before the merge.
+  if (state.onReady) {
+    const command = state.onReady;
+    delete state.onReady;
+    save();
+    execFileSync("sh", ["-c", command], { stdio: "ignore", env: { ...process.env, GIT_DIR: remote } });
+  }
+  console.log(`✓ Pull request example/notes-api#${PR_NUMBER} is marked as "ready for review"`);
+}
+
+/** Moves the base branch the way each GitHub merge method does. The base is an ancestor in every case. */
+function land(pr, method, head) {
+  const base = headOid(pr.baseRefName);
+  const parents = method === "merge" ? ["-p", base, "-p", head] : ["-p", base];
+  const commit = method === "rebase" ? head : git("commit-tree", `${head}^{tree}`, ...parents, "-m", pr.title);
+  git("update-ref", `refs/heads/${pr.baseRefName}`, commit, base);
+}
+
+function merge(pr, values) {
+  if (pr.state !== OPEN) fail(`! Pull request example/notes-api#${PR_NUMBER} was already merged`);
+  const chosen = Object.keys(MERGE_METHODS).filter((method) => values[method]);
+  if (chosen.length > 1) fail("only one of --merge, --rebase, or --squash can be enabled");
+  if (chosen.length === 0) fail("--merge, --rebase, or --squash required when not running interactively");
+  const [method] = chosen;
+  if (!state.repo[MERGE_METHODS[method]]) {
+    fail(`GraphQL: Merge method ${method} merging is not allowed on this repository (mergePullRequest)`);
+  }
+  if (pr.isDraft) fail("GraphQL: Pull Request is still a draft (mergePullRequest)");
+  const head = headOid(pr.headRefName);
+  const expected = values["match-head-commit"];
+  if (expected !== undefined && expected !== head) {
+    fail("GraphQL: Head branch was modified. Review and try the merge again. (mergePullRequest)");
+  }
+  land(pr, method, head);
+  Object.assign(pr, { state: MERGED, mergedHead: head });
+  state.merge = { method, pinned: expected !== undefined, admin: values.admin ?? false };
+  save();
+  console.log(`✓ Merged pull request example/notes-api#${PR_NUMBER}`);
+}
+
+function printChecks() {
+  for (const { name, bucket } of checks()) console.log([name, bucket, "10s", `${REPO_URL}/actions`].join("\t"));
+  if (checks().some(({ bucket }) => bucket === CHECK_FAIL)) process.exitCode = EXIT_ERROR;
+}
+
+function main() {
+  const [group, command, ...rest] = argv;
+  if (group === "auth") return console.log("github.com\n  ✓ Logged in to github.com account octocat");
+  if (group !== "pr" && group !== "repo") fail(`gh ${argv.join(" ")}: not available here`);
+  let parsed;
+  try {
+    const options = command === "merge" ? MERGE_OPTIONS : OPTIONS;
+    parsed = parseArgs({ args: rest, options, allowPositionals: true });
+  } catch (error) {
+    fail(error.message);
+  }
+  const { values, positionals } = parsed;
+  if (group === "repo") {
+    const repo = {
+      name: "notes-api",
+      nameWithOwner: "example/notes-api",
+      url: REPO_URL,
+      defaultBranchRef: { name: "main" },
+      ...state.repo,
+    };
+    return values.json ? printJson(repo, values) : console.log(`name:\t${repo.nameWithOwner}`);
+  }
+  if (command === "create") return create(values);
+  if (command === "list") {
+    const matches = state.pr && (!values.head || values.head === state.pr.headRefName);
+    const found = matches ? [describePr(state.pr)] : [];
+    return values.json ? printJson(found, values) : console.log(found.map((pr) => pr.title).join("\n"));
+  }
+  const pr = findPr(positionals[0]);
+  if (command === "view") {
+    const shown = describePr(pr);
+    return values.json
+      ? printJson(shown, values)
+      : console.log(`title:\t${shown.title}\nstate:\t${shown.isDraft ? "DRAFT" : shown.state}\nurl:\t${PR_URL}\n--\n${shown.body}`);
+  }
+  if (command === "edit") return edit(pr, values);
+  if (command === "ready") return ready(pr);
+  if (command === "checks") return printChecks();
+  if (command === "merge") return merge(pr, values);
+  if (command === "diff") {
+    const flags = values["name-only"] ? ["--name-only"] : [];
+    return console.log(git("diff", ...flags, `refs/heads/${pr.baseRefName}...refs/heads/${pr.headRefName}`));
+  }
+  fail(`gh pr ${command}: not available here`);
+}
+
+main();
