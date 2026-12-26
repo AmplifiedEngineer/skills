@@ -48,6 +48,13 @@ const LINK_PREFIXES = ["../", "references/", "workflows/", "templates/", "exampl
 const SKIP_PREFIXES = ["docs/", ".ae/", "#"];
 const STORAGE_PLAN = "plugins/ae/skills/plan/references/document-storage.md";
 const STORAGE_IMPLEMENT = "plugins/ae/skills/implement/references/document-storage.md";
+const LEDGER_PLAN = "plugins/ae/skills/plan/references/ledger.md";
+const LEDGER_IMPLEMENT = "plugins/ae/skills/implement/references/ledger.md";
+// Each skill can be installed alone, so both carry the contracts they share.
+const SHARED_COPIES = [
+  [STORAGE_PLAN, STORAGE_IMPLEMENT],
+  [LEDGER_PLAN, LEDGER_IMPLEMENT],
+];
 const TEMPLATES_DIR = "plugins/ae/skills/plan/templates";
 const STORAGE_LINK = "references/document-storage.md";
 const STORAGE_LINK_FILES = [
@@ -85,7 +92,7 @@ const CHECK_OLD_NAMES = 4;
 const CHECK_SKILLS = 5;
 const CHECK_RESEARCH = 6;
 const CHECK_README = 7;
-const CHECK_STORAGE_COPIES = 8;
+const CHECK_SHARED_COPIES = 8;
 const CHECK_TEMPLATES = 9;
 const CHECK_EXECUTION = 10;
 const CHECK_PLUGIN_FOLDER = 11;
@@ -449,15 +456,15 @@ function checkReadme() {
     : [fail(CHECK_README, README, `${REASON_README_MISSING} ${installRef}`)];
 }
 
-function checkStorageCopies() {
-  const missing = [STORAGE_PLAN, STORAGE_IMPLEMENT].filter((file) => !isFile(file));
-  if (missing.length > 0) {
-    return missing.map((file) => fail(CHECK_STORAGE_COPIES, file, REASON_MISSING_FILE));
-  }
-  const same = readFileSync(STORAGE_PLAN).equals(readFileSync(STORAGE_IMPLEMENT));
-  return same
-    ? []
-    : [fail(CHECK_STORAGE_COPIES, STORAGE_IMPLEMENT, `${REASON_DIFFERS} ${STORAGE_PLAN}`)];
+function checkSharedCopies() {
+  return SHARED_COPIES.flatMap(([source, copy]) => {
+    const missing = [source, copy].filter((file) => !isFile(file));
+    if (missing.length > 0) {
+      return missing.map((file) => fail(CHECK_SHARED_COPIES, file, REASON_MISSING_FILE));
+    }
+    const same = readFileSync(source).equals(readFileSync(copy));
+    return same ? [] : [fail(CHECK_SHARED_COPIES, copy, `${REASON_DIFFERS} ${source}`)];
+  });
 }
 
 // The first non-blank line after the first H1, or "" when there is none.
@@ -669,7 +676,7 @@ const CHECKS = [
   checkSkills,
   checkResearchBrief,
   checkReadme,
-  checkStorageCopies,
+  checkSharedCopies,
   checkTemplateStatuses,
   checkStorageLinks,
   checkExecutionPhrases,

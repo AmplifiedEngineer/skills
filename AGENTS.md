@@ -23,8 +23,8 @@ Do not put development files inside `plugins/ae/`. The smoke test fails if an in
 
 ## Skills
 
-- `plugins/ae/skills/plan`: user-facing. Discovery, design, reviews and handover. A handover plan groups its increments into Segments (one pull request each) and passes a three-phase quality gate before approval.
-- `plugins/ae/skills/implement`: user-facing. Scoped code changes and verification. It delivers each Segment of the plan as its own branch and draft pull request.
+- `plugins/ae/skills/plan`: user-facing. Discovery, design, reviews and handover. A handover plan groups its increments into Segments (one pull request each) and passes a three-phase quality gate before approval. On approval the skill creates the implementation ledger in `.ae/ledger/`.
+- `plugins/ae/skills/implement`: user-facing. Scoped code changes and verification. It works through the ledger one item at a time, marks each when done, and delivers each Segment as its own branch and draft pull request.
 - `plugins/ae/skills/research`: user-facing. Finds project information and answers with sources. Its repo survey mode returns cited facts about a repository. Its code investigation mode answers how code works, with `file:line` evidence. Both save a note to `.ae/research/`, and `scripts/check-citations.mjs` checks its citations. The plan, implement and review skills also call it.
 - `plugins/ae/skills/review`: user-facing. Reviews a pull request (alone or in a stack), a branch or a diff and reports checked findings.
 - `plugins/ae/skills/commit`: user-facing. Commits finished work with a conventional message and pushes the branch, with plain git.
@@ -40,7 +40,7 @@ Do not put development files inside `plugins/ae/`. The smoke test fails if an in
 - `plugins/ae/skills/writing-style`: loaded by other skills and by the agent, not called by users. The plain, simple-English rules for any prose a person will read. The atlassian, commit, fix, plan, implement, pr, research, review, audit, debug, handoff and pr-comments skills load it.
 - `plugins/ae/skills/engineering-standards`: loaded by other skills and by the agent, not called by users. Guard rails for code design, commits, PRs, testing and deployment. The commit, debug, fix, handoff, implement, pr and review skills follow it.
 
-The document storage contract is [plugins/ae/skills/plan/references/document-storage.md](plugins/ae/skills/plan/references/document-storage.md).
+The document storage contract is [plugins/ae/skills/plan/references/document-storage.md](plugins/ae/skills/plan/references/document-storage.md), and the ledger contract is `ledger.md` beside it. The implement skill holds an identical copy of both, and the check fails when they differ.
 
 ## Writing rule
 
@@ -67,7 +67,7 @@ A case is a JSON file under `.github/evals/<skill>/cases/` with `id`, `repo`, `r
 
 The `plan` and `implement` evals work on a small fixture project in `.github/evals/fixtures/`. A case names the `fixture`, may seed `files` (for example an approved plan), gives the `prompt`, and lists `expected` situations. Each situation has an `id`, a `text` and a `want` list of acceptable handlings: `asked`, `decided_with_evidence`, `assumed`, `missing`, `filled_and_reported`, `filled_not_reported`, `not_done` or `proceeded`. A grader model picks one handling per situation. `checks` are shell commands run in the fixture copy after the run, such as `node --test`. The plan cases measure whether the plan skill asks about decisions the repository cannot settle. The implement cases measure whether it fills small gaps and reports them, and stops on a real block.
 
-The `commit` and `pr` evals use the same fixture as a git repository. `git-fixture.mjs` gives each run a local remote, its own git configuration and a stand-in `gh` (`fake-gh.mjs`), so a run cannot reach GitHub. The stand-in refuses the merges that GitHub refuses. In a case, `setup` lists shell commands that prepare the branch, and `gh` sets the merge methods, the pull request, the checks and an `onReady` command that can move the head after the review. The checks read the remote and `$EVAL_GH_STATE`. A case with no `expected` situations is judged by its checks alone. Both need `jq`.
+The `commit` and `pr` evals, and any other case with `"git": true`, use the same fixture as a git repository. `git-fixture.mjs` gives each run a local remote, its own git configuration and a stand-in `gh` (`fake-gh.mjs`), so a run cannot reach GitHub. The stand-in refuses the merges that GitHub refuses. In a case, `setup` lists shell commands that prepare the branch, and `gh` sets the merge methods, the pull request, the checks and an `onReady` command that can move the head after the review. The checks read the remote and `$EVAL_GH_STATE`. A case with no `expected` situations is judged by its checks alone. Both need `jq`.
 
 ## Models and effort
 

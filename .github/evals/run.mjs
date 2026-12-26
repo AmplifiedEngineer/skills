@@ -39,8 +39,13 @@ const EVALS_DIR = join(REPO_ROOT, ".github/evals");
 const PLUGIN_NAME = "ae";
 const FIXTURES_DIR = join(EVALS_DIR, "fixtures");
 const HANDLING_SKILLS = new Set(["plan", "implement", "commit", "pr"]);
-/** Suites whose cases run in a git repository with a local remote and a stand-in gh. */
+/** Suites whose cases all run in a git repository with a local remote and a stand-in gh. */
 const GIT_SKILLS = new Set(["commit", "pr"]);
+
+/** A case in another suite asks for the repository with `"git": true`. */
+function usesGit(skill, testCase) {
+  return GIT_SKILLS.has(skill) || testCase.git === true;
+}
 const CONFIG_WITH_SKILL = "with_skill";
 const CONFIG_BASELINE = "baseline";
 const DEFAULT_OUT = join(REPO_ROOT, ".ae/evals");
@@ -368,16 +373,16 @@ function installCodexSkills(cwd) {
   cpSync(join(PLUGIN_DIR, "skills"), destination, { recursive: true });
 }
 
-function toolsFor(skill) {
+function toolsFor(skill, testCase) {
+  if (usesGit(skill, testCase)) return GIT_TOOLS;
   if (skill === "plan") return PLAN_TOOLS;
   if (skill === "implement") return IMPLEMENT_TOOLS;
-  if (GIT_SKILLS.has(skill)) return GIT_TOOLS;
   return REVIEW_TOOLS;
 }
 
 /**
  * Copies the case fixture into a fresh folder for one run and writes the case's seed files. A case
- * for a git suite gets a repository, and the folder around it holds the remote and the stand-in gh.
+ * that uses git gets a repository, and the folder around it holds the remote and the stand-in gh.
  */
 function prepareFixture(testCase, label, out, withGit) {
   const box = join(out, "work", `${testCase.id}-${label}`);
@@ -569,9 +574,9 @@ function pinApplied(provider, config) {
   return provider === "claude" && config === CONFIG_WITH_SKILL;
 }
 
-/** The base environment, or the isolated git and gh one for a git suite. */
-function agentEnv(skill, cwd, base) {
-  return GIT_SKILLS.has(skill) ? gitEnv(dirname(cwd), base) : base;
+/** The base environment, or the isolated git and gh one for a case that uses git. */
+function agentEnv(skill, testCase, cwd, base) {
+  return usesGit(skill, testCase) ? gitEnv(dirname(cwd), base) : base;
 }
 
 async function review(testCase, skill, config, { model, effort, reviewerModel, reviewerEffort }, cwd, provider) {
@@ -591,9 +596,9 @@ async function review(testCase, skill, config, { model, effort, reviewerModel, r
     if (effort) args.push("--effort", effort);
     args.push(...ISOLATION_FLAGS);
     args.push(...(withSkill ? ["--plugin-dir", PLUGIN_DIR] : ["--disable-slash-commands"]));
-    args.push("--allowedTools", ...toolsFor(skill));
+    args.push("--allowedTools", ...toolsFor(skill, testCase));
     reply = await withRetry(() =>
-      claude(args, { cwd, input: prompt, timeoutMs: RUN_TIMEOUT_MS, parse: parseStream, env: agentEnv(skill, cwd, process.env) }),
+      claude(args, { cwd, input: prompt, timeoutMs: RUN_TIMEOUT_MS, parse: parseStream, env: agentEnv(skill, testCase, cwd, process.env) }),
     );
   } else {
     if (withSkill) installCodexSkills(cwd);
@@ -604,8 +609,8 @@ async function review(testCase, skill, config, { model, effort, reviewerModel, r
       model,
       effort,
       sandbox: skill === "review" ? "read-only" : "workspace-write",
-      env: agentEnv(skill, cwd, scrubbedEnv()),
-      roots: GIT_SKILLS.has(skill) ? writableRoots(dirname(cwd)) : [],
+      env: agentEnv(skill, testCase, cwd, scrubbedEnv()),
+      roots: usesGit(skill, testCase) ? writableRoots(dirname(cwd)) : [],
     });
   }
   return { ...reply, wall_ms: Date.now() - started };
@@ -640,7 +645,7 @@ async function grade(testCase, report, provider, out) {
 
 async function runOne(job, skill, agent, out, provider) {
   const { testCase, config, index } = job;
-  const cwd = job.cwd ?? prepareFixture(testCase, `${config}-${index}`, out, GIT_SKILLS.has(skill));
+  const cwd = job.cwd ?? prepareFixture(testCase, `${config}-${index}`, out, usesGit(skill, testCase));
   const dir = join(out, "results", testCase.id, config, `run-${index}`);
   mkdirSync(dir, { recursive: true });
   const row = {
@@ -671,7 +676,7 @@ async function runOne(job, skill, agent, out, provider) {
         ? await gradeHandling(testCase, output, provider, out)
         : { items: [] };
       writeFileSync(join(dir, "grading.json"), JSON.stringify(grading, null, 2));
-      const checks = await runChecks(testCase, cwd, agentEnv(skill, cwd, scrubbedEnv()));
+      const checks = await runChecks(testCase, cwd, agentEnv(skill, testCase, cwd, scrubbedEnv()));
       const handled = new Map(grading.items.map((item) => [item.id, item.handling]));
       const passed = testCase.expected.filter((e) => e.want.includes(handled.get(e.id)));
       Object.assign(row, {

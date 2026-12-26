@@ -3,6 +3,9 @@
 ## Summary
 <!-- State the outcome and whether the requested scope is complete. -->
 
+## Ledger
+<!-- The path, how many items are done out of the total, and each item that is not done with the reason. -->
+
 ## Changes
 | File or component | Change | Requirement or decision |
 |---|---|---|
