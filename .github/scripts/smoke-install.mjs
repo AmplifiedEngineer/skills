@@ -24,6 +24,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { AGENT_DIR, visibleEntries } from "./codex-agents.mjs";
+import { SKILL_NAMES } from "./skills.mjs";
 
 const HOST_SPECS = {
   claude: { configVar: "CLAUDE_CONFIG_DIR", installWords: "plugin install" },
@@ -34,7 +35,6 @@ const KEEP_FLAG = "--keep";
 const MARKETPLACE = "amplifiedengineer";
 const PLUGIN = "ae";
 const MARKETPLACE_ADD_WORDS = "plugin marketplace add";
-const SKILL_NAMES = ["plan", "implement", "research", "review", "commit", "pr", "atlassian", "audit", "pr-comments", "debug", "fix", "handoff", "install-agents", "delegation", "writing-style", "engineering-standards"];
 const SKILL_FILE = "SKILL.md";
 const MANIFEST = "plugins/ae/plugin.json";
 const LOG_NAME = "smoke.log";

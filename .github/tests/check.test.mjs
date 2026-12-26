@@ -127,6 +127,9 @@ const BROKEN_LINK = "broken link";
 const OLD_NAME = "old skill name";
 const NO_FILES = "no files match";
 const UNEXPECTED_STATUS = "unexpected Status line";
+const UNKNOWN_TEMPLATE = "unknown template";
+const DESCRIPTION_MISMATCH = `description differs from ${ROOT_PLUGIN}`;
+const WRONG_DESCRIPTION = "Something else.";
 const UNEXPECTED_FOLDER = "unexpected skill folder";
 const NOT_FIRST_ANSWER = `first section is not ${ANSWER_HEADING}`;
 const MISSING_STORAGE_LINK = `missing link to ${STORAGE_LINK_TARGET}`;
@@ -153,6 +156,9 @@ const EXPECTED_CASE_IDS = [
   139,
   140,
   141,
+  142,
+  143,
+  144,
 ];
 
 const registeredIds = [];
@@ -271,6 +277,26 @@ const nameMismatchCases = [
 
 for (const spec of nameMismatchCases) defineCase(spec);
 
+const descriptionRows = [
+  { id: 142, file: CLAUDE_PLUGIN, place: "description", edit: (json) => (json.description = WRONG_DESCRIPTION) },
+  {
+    id: 143,
+    file: CLAUDE_MARKET,
+    place: "metadata.description",
+    edit: (json) => (json.metadata.description = WRONG_DESCRIPTION),
+  },
+  { id: 144, file: CLAUDE_MARKET, place: "plugin entry without a description", edit: (json) => delete json.plugins[0].description },
+];
+
+for (const row of descriptionRows) {
+  defineCase({
+    id: row.id,
+    fault: `${row.file} ${row.place} differs from the root manifest`,
+    apply: (copy) => copy.editJson(row.file, row.edit),
+    lines: [fail(17, row.file, DESCRIPTION_MISMATCH)],
+  });
+}
+
 const dropStatusLines = (copy, file) =>
   copy.dropLines(file, (line) => line.startsWith("Status: "));
 
@@ -285,6 +311,7 @@ const statusRows = [
     id: 33,
     fault: "add templates/extra.md containing Status: draft",
     file: EXTRA_TEMPLATE,
+    reason: UNKNOWN_TEMPLATE,
     apply: (copy) => copy.write(EXTRA_TEMPLATE, `${STATUS_DRAFT}\n`),
   },
   {
@@ -322,7 +349,7 @@ for (const row of statusRows) {
     id: row.id,
     fault: row.fault,
     apply: row.apply,
-    lines: [fail(9, row.file, UNEXPECTED_STATUS)],
+    lines: [fail(9, row.file, row.reason ?? UNEXPECTED_STATUS)],
   });
 }
 
@@ -442,7 +469,7 @@ const removeRows = [
       ...missing(8, [STORAGE_PLAN]),
     ],
   },
-  { id: 39, path: EXEC_DOC, lines: [...missing(9, [EXEC_DOC]), ...missing(10, [EXEC_DOC])] },
+  { id: 39, path: EXEC_DOC, lines: [...missing(16, [EXEC_DOC]), ...missing(10, [EXEC_DOC])] },
   {
     id: 41,
     path: RESEARCH_BRIEF,
@@ -457,7 +484,7 @@ const removeRows = [
     path: PLAN_DOC,
     lines: [
       fail(3, PLAN_SKILL, `${BROKEN_LINK} workflows/documentation.md`),
-      ...missing(9, [PLAN_DOC]),
+      ...missing(16, [PLAN_DOC]),
     ],
   },
   {
@@ -465,7 +492,7 @@ const removeRows = [
     path: HANDOVER_DOC,
     lines: [
       fail(3, PLAN_SKILL, `${BROKEN_LINK} workflows/implementation-handover.md`),
-      ...missing(9, [HANDOVER_DOC]),
+      ...missing(16, [HANDOVER_DOC]),
     ],
   },
 ];
@@ -484,19 +511,19 @@ const dropRows = [
     id: 34,
     file: PLAN_DOC,
     text: STORAGE_LINK_TEXT,
-    line: fail(9, PLAN_DOC, MISSING_STORAGE_LINK),
+    line: fail(16, PLAN_DOC, MISSING_STORAGE_LINK),
   },
   {
     id: 35,
     file: HANDOVER_DOC,
     text: STORAGE_LINK_TEXT,
-    line: fail(9, HANDOVER_DOC, MISSING_STORAGE_LINK),
+    line: fail(16, HANDOVER_DOC, MISSING_STORAGE_LINK),
   },
   {
     id: 36,
     file: EXEC_DOC,
     text: STORAGE_LINK_TEXT,
-    line: fail(9, EXEC_DOC, MISSING_STORAGE_LINK),
+    line: fail(16, EXEC_DOC, MISSING_STORAGE_LINK),
   },
   { id: 37, file: EXEC_DOC, text: STOP_RULE_TEXT, line: fail(10, EXEC_DOC, MISSING_STOP_RULE) },
   { id: 38, file: EXEC_DOC, text: STATUS_GATE_TEXT, line: fail(10, EXEC_DOC, MISSING_STATUS_GATE) },
@@ -648,7 +675,8 @@ defineCase({
     ...missing(5, [PLAN_DIR, IMPLEMENT_DIR, RESEARCH_DIR, REVIEW_DIR, COMMIT_DIR, PR_DIR, ATLASSIAN_DIR, AUDIT_DIR, PR_COMMENTS_DIR, DEBUG_DIR, FIX_DIR, HANDOFF_DIR, INSTALL_DIR, DELEGATION_DIR, STYLE_DIR, STANDARDS_DIR]),
     ...missing(6, [RESEARCH_BRIEF]),
     ...missing(8, [STORAGE_PLAN, STORAGE_IMPLEMENT]),
-    ...missing(9, [...TEMPLATE_FILES, ...STORAGE_LINK_FILES]),
+    ...missing(9, TEMPLATE_FILES),
+    ...missing(16, STORAGE_LINK_FILES),
     ...missing(10, [EXEC_DOC]),
     ...missing(12, [INSTALL_SH, INSTALL_PS1]),
     ...missing(14, [STACKS_DOC]),
@@ -679,7 +707,8 @@ defineCase({
     ...missing(5, [PLAN_SKILL, IMPLEMENT_SKILL, RESEARCH_SKILL, REVIEW_SKILL, COMMIT_SKILL, PR_SKILL, ATLASSIAN_SKILL, AUDIT_SKILL, PR_COMMENTS_SKILL, DEBUG_SKILL, FIX_SKILL, HANDOFF_SKILL, INSTALL_SKILL, DELEGATION_SKILL, STYLE_SKILL, STANDARDS_SKILL]),
     ...missing(6, [RESEARCH_BRIEF]),
     ...missing(8, [STORAGE_PLAN, STORAGE_IMPLEMENT]),
-    ...missing(9, [...TEMPLATE_FILES, ...STORAGE_LINK_FILES]),
+    ...missing(9, TEMPLATE_FILES),
+    ...missing(16, STORAGE_LINK_FILES),
     ...missing(10, [EXEC_DOC]),
     ...missing(14, [STACKS_DOC]),
     ...missing(15, [DELEGATION_SKILL]),

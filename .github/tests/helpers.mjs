@@ -15,6 +15,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { SKILL_NAMES } from "../scripts/skills.mjs";
 
 const PARENT_DIR = "../..";
 
@@ -287,8 +288,8 @@ const STUB_BIG_OUTPUT_BYTES = 80_000;
 const STUB_BLOCK_LIMIT_MS = 30_000;
 const STUB_MARKETPLACE = "amplifiedengineer";
 const STUB_PLUGIN = "ae";
-const STUB_PARTIAL_SKILLS = ["plan", "implement", "research", "commit", "pr", "atlassian", "audit", "pr-comments", "debug", "fix", "handoff", "install-agents", "delegation", "writing-style", "engineering-standards"];
-const STUB_FULL_SKILLS = ["plan", "implement", "research", "review", "commit", "pr", "atlassian", "audit", "pr-comments", "debug", "fix", "handoff", "install-agents", "delegation", "writing-style", "engineering-standards"];
+const STUB_MISSING_SKILL = "review";
+const STUB_PARTIAL_SKILLS = SKILL_NAMES.filter((name) => name !== STUB_MISSING_SKILL);
 const STUB_HOSTS = {
   claude: { configVar: "CLAUDE_CONFIG_DIR", installWords: "plugin install" },
   codex: { configVar: "CODEX_HOME", installWords: "plugin add" },
@@ -317,7 +318,7 @@ export function writeStubCli(binDir, stub) {
     marketplace: STUB_MARKETPLACE,
     plugin: STUB_PLUGIN,
     partialSkills: STUB_PARTIAL_SKILLS,
-    fullSkills: STUB_FULL_SKILLS,
+    fullSkills: SKILL_NAMES,
   };
   const body = STUB_BODY.replace(OPTIONS_PLACEHOLDER, () => JSON.stringify(options));
   const file = path.join(binDir, stub.host);

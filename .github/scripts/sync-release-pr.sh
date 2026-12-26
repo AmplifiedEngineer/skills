@@ -94,8 +94,9 @@ if [[ "${edited}" == "true" ]]; then
       message: {headline: $headline, body: $body},
       fileChanges: {additions: $additions}}}}' \
     | gh api graphql --input - --jq '.data.createCommitOnBranch.commit.oid')"
-  if ! gh workflow run "${CHECK_WORKFLOW}" --repo "${GITHUB_REPOSITORY}" --ref "${head_ref}"; then
-    echo "::warning::The check workflow did not start on ${head_ref}. Its check.yml has no workflow_dispatch trigger yet."
+  if ! dispatch_error="$(gh workflow run "${CHECK_WORKFLOW}" --repo "${GITHUB_REPOSITORY}" --ref "${head_ref}" 2>&1)"; then
+    # A workflow command ends at the first newline, so the error goes on one line.
+    echo "::warning::The check workflow did not start on ${head_ref}: ${dispatch_error//$'\n'/ }"
   fi
 fi
 
