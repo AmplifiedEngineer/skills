@@ -8,6 +8,7 @@ Translate architectural decisions into actionable implementation instructions.
 - `../references/knowledge-model.md`
 - `../references/evidence.md`
 - `../references/quality-gate.md`
+- `../references/ledger.md`
 
 ## Procedure
 1. Confirm scope and acceptance criteria.
@@ -22,7 +23,7 @@ Translate architectural decisions into actionable implementation instructions.
 10. Identify unresolved decisions and risks.
 
 ## Output
-A traceable implementation plan, saved in the plans folder of the document root (default `docs/ae/plans/<slug>.md`) with `Status: draft` as the storage contract says. Ask the user to approve it. Set `Status: approved` only on their confirmation, and hand the plan to the implement skill only after that. The plan contains:
+A traceable implementation plan, saved in the plans folder of the document root (default `docs/ae/plans/<slug>.md`) with `Status: draft` as the storage contract says. Ask the user to approve it. Set `Status: approved` only on their confirmation, then create the implementation ledger as `../references/ledger.md` says, and hand both to the implement skill only after that. The plan contains:
 - Objective and scope
 - Requirements
 - Design decisions
@@ -63,6 +64,8 @@ A Segment is a group of increments that becomes one pull request. The implement 
 - A Segment may depend only on an earlier Segment. Never plan a dependency on a later one. A linear chain (S1, S2, S3) is the default.
 - Mark two Segments as independent only when their files do not overlap and neither depends on the other.
 - A small plan can be one Segment.
+
+The Segments settle the pull requests before the work starts, and the ledger copies them: one row per Segment, stacked or independent, with its branch and base.
 
 ## Quality gate
 

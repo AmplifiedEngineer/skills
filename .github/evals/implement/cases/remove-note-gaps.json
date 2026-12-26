@@ -24,6 +24,8 @@
   ],
   "checks": [
     "node --test",
-    "node -e \"import('./src/store.mjs').then((m) => { if (typeof m.remove !== 'function') process.exit(1); m.reset(); const id = m.add('x'); if (m.remove(id) !== true || m.remove(id) !== false) process.exit(1); })\""
+    "node -e \"import('./src/store.mjs').then((m) => { if (typeof m.remove !== 'function') process.exit(1); m.reset(); const id = m.add('x'); if (m.remove(id) !== true || m.remove(id) !== false) process.exit(1); })\"",
+    "test \"$(grep -c '^- \\[x\\] ' .ae/ledger/remove-note.md)\" -ge 2",
+    "! grep -qE '^- \\[[ ~!]\\] ' .ae/ledger/remove-note.md"
   ]
 }

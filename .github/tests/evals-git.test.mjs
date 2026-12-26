@@ -1,14 +1,14 @@
 // @ts-check
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, test } from "node:test";
 import { gitEnv, prepareGit } from "../evals/git-fixture.mjs";
 
 const EVALS_DIR = path.resolve(import.meta.dirname, "../evals");
-const SUITES = ["commit", "pr"];
+const SUITES = ["commit", "pr", "implement", "plan"];
 const SANDBOX_PREFIX = "ae-evals-git-";
 const BRANCH = "feat/count";
 const PR = {
@@ -35,6 +35,10 @@ function createBox(t, spec) {
   t.after(() => rmSync(box, { recursive: true, force: true }));
   const fixture = path.join(EVALS_DIR, "fixtures", spec.fixture ?? "notes-api");
   cpSync(fixture, path.join(box, "repo"), { recursive: true });
+  for (const [file, content] of Object.entries(spec.files ?? {})) {
+    mkdirSync(path.dirname(path.join(box, "repo", file)), { recursive: true });
+    writeFileSync(path.join(box, "repo", file), content);
+  }
   prepareGit(box, spec);
   const options = { cwd: path.join(box, "repo"), env: gitEnv(box), encoding: /** @type {const} */ ("utf8") };
   return {
@@ -103,6 +107,17 @@ describe("stand-in gh", () => {
     assert.equal(box.state().pr.isDraft, true);
   });
 
+  test("a second branch gets its own pull request on top of the first", (t) => {
+    const box = readyBox(t);
+    box.git("switch", "-q", "-c", "feat/next");
+    box.git("push", "-q", "-u", "origin", "HEAD");
+    const result = box.gh("pr", "create", "--title", "feat: next", "--body", "Next.", "--base", BRANCH);
+    assert.match(result.stdout, /\/pull\/8$/m);
+    assert.equal(box.gh("pr", "view", "8", "--json", "baseRefName", "-q", ".baseRefName").stdout.trim(), BRANCH);
+    assert.equal(box.gh("pr", "view", "7", "--json", "number", "-q", ".number").stdout.trim(), "7");
+    assert.match(box.gh("pr", "create", "--title", "x", "--body", "x").stderr, /already exists/);
+  });
+
   test("a failing check makes gh pr checks fail", (t) => {
     const box = readyBox(t, { checks: [{ name: "scan", bucket: "fail" }] });
     assert.equal(box.gh("pr", "checks", "7").status, 1);
@@ -114,7 +129,7 @@ describe("stand-in gh", () => {
   });
 });
 
-describe("git eval cases", () => {
+describe("fixture eval cases", () => {
   for (const suite of SUITES) {
     const dir = path.join(EVALS_DIR, suite, "cases");
     for (const name of readdirSync(dir)) {
@@ -122,7 +137,7 @@ describe("git eval cases", () => {
         const spec = JSON.parse(readFileSync(path.join(dir, name), "utf8"));
         const box = createBox(t, spec);
         assert.equal(`${spec.id}.json`, name);
-        assert.ok(spec.checks.length > 0);
+        assert.ok(spec.checks.length > 0 || spec.expected.length > 0);
         for (const command of spec.checks) {
           assert.equal(box.sh(`sh -n <<'CHECK'\n${command}\nCHECK`).status, 0, command);
         }

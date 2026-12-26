@@ -59,6 +59,8 @@ const STACKS_DOC = "plugins/ae/skills/review/references/stacks.md";
 const EXEC_DOC = "plugins/ae/skills/implement/workflows/implementation-execution.md";
 const STORAGE_PLAN = "plugins/ae/skills/plan/references/document-storage.md";
 const STORAGE_IMPLEMENT = "plugins/ae/skills/implement/references/document-storage.md";
+const LEDGER_PLAN = "plugins/ae/skills/plan/references/ledger.md";
+const LEDGER_IMPLEMENT = "plugins/ae/skills/implement/references/ledger.md";
 const TEMPLATES_DIR = "plugins/ae/skills/plan/templates";
 const PLAN_TEMPLATE = "plugins/ae/skills/plan/templates/implementation-plan.md";
 const ADR_TEMPLATE = "plugins/ae/skills/plan/templates/adr.md";
@@ -159,6 +161,7 @@ const EXPECTED_CASE_IDS = [
   142,
   143,
   144,
+  145,
 ];
 
 const registeredIds = [];
@@ -674,7 +677,7 @@ defineCase({
     fail(3, SKILLS_GLOB, NO_FILES),
     ...missing(5, [PLAN_DIR, IMPLEMENT_DIR, RESEARCH_DIR, REVIEW_DIR, COMMIT_DIR, PR_DIR, ATLASSIAN_DIR, AUDIT_DIR, PR_COMMENTS_DIR, DEBUG_DIR, FIX_DIR, HANDOFF_DIR, INSTALL_DIR, DELEGATION_DIR, STYLE_DIR, STANDARDS_DIR]),
     ...missing(6, [RESEARCH_BRIEF]),
-    ...missing(8, [STORAGE_PLAN, STORAGE_IMPLEMENT]),
+    ...missing(8, [STORAGE_PLAN, STORAGE_IMPLEMENT, LEDGER_PLAN, LEDGER_IMPLEMENT]),
     ...missing(9, TEMPLATE_FILES),
     ...missing(16, STORAGE_LINK_FILES),
     ...missing(10, [EXEC_DOC]),
@@ -706,7 +709,7 @@ defineCase({
     fail(3, SKILLS_GLOB, NO_FILES),
     ...missing(5, [PLAN_SKILL, IMPLEMENT_SKILL, RESEARCH_SKILL, REVIEW_SKILL, COMMIT_SKILL, PR_SKILL, ATLASSIAN_SKILL, AUDIT_SKILL, PR_COMMENTS_SKILL, DEBUG_SKILL, FIX_SKILL, HANDOFF_SKILL, INSTALL_SKILL, DELEGATION_SKILL, STYLE_SKILL, STANDARDS_SKILL]),
     ...missing(6, [RESEARCH_BRIEF]),
-    ...missing(8, [STORAGE_PLAN, STORAGE_IMPLEMENT]),
+    ...missing(8, [STORAGE_PLAN, STORAGE_IMPLEMENT, LEDGER_PLAN, LEDGER_IMPLEMENT]),
     ...missing(9, TEMPLATE_FILES),
     ...missing(16, STORAGE_LINK_FILES),
     ...missing(10, [EXEC_DOC]),
@@ -720,6 +723,13 @@ defineCase({
   fault: "append x to the implement document-storage.md",
   apply: (copy) => copy.append(STORAGE_IMPLEMENT, "x"),
   lines: [fail(8, STORAGE_IMPLEMENT, `${DIFFERS} ${STORAGE_PLAN}`)],
+});
+
+defineCase({
+  id: 145,
+  fault: "append x to the implement ledger.md",
+  apply: (copy) => copy.append(LEDGER_IMPLEMENT, "x"),
+  lines: [fail(8, LEDGER_IMPLEMENT, `${DIFFERS} ${LEDGER_PLAN}`)],
 });
 
 defineCase({

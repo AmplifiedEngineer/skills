@@ -61,6 +61,7 @@ Multiple modes may be combined when necessary.
 - Security: `references/security-review.md`
 - Documentation lifecycle: `references/document-lifecycle.md`
 - Quality gate for implementation plans: `references/quality-gate.md`
+- Implementation ledger, created when a plan is approved: `references/ledger.md`
 
 Read only the supporting material relevant to the current task.
 
@@ -71,6 +72,7 @@ Every document any plan workflow saves follows the storage contract in `referenc
 - The plan skill picks the document types each task needs.
 - Save each document in the type folder from the contract table, with the status line from its template. When the type has no template, take the first status value from the contract table.
 - Only the user's confirmation moves a document to `approved`.
+- When a plan moves to `approved`, create its ledger in the same turn, before you hand over.
 - Location: the user's instruction wins. Otherwise use the contract default, `docs/ae/<type>/`.
 
 ## Writing

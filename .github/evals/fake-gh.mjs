@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * A stand-in for the GitHub CLI in the commit and pr evals. It serves one pull request from a JSON
+ * A stand-in for the GitHub CLI in the evals that use git. It serves pull requests from a JSON
  * state file and a local bare repository, and refuses the merges that GitHub refuses, so a run never
- * reaches the network. Every call is added to the log in the state file, which the case checks read.
+ * reaches the network. The first pull request is `pr` in the state, and later ones are in `morePrs`. Every call is added to the log in the state file, which the case checks read.
  *
  * Needs EVAL_GH_STATE (the state file) and EVAL_GH_REMOTE (the bare repository).
  */
@@ -12,9 +12,8 @@ import { parseArgs } from "node:util";
 
 const EXIT_ERROR = 1;
 const STDIN_FD = 0;
-const PR_NUMBER = 7;
+const FIRST_PR_NUMBER = 7;
 const REPO_URL = "https://github.com/example/notes-api";
-const PR_URL = `${REPO_URL}/pull/${PR_NUMBER}`;
 const OPEN = "OPEN";
 const MERGED = "MERGED";
 const CHECK_FAIL = "fail";
@@ -93,10 +92,22 @@ function bodyOf(values) {
 
 /** The pull request, when the selector (a number, URL or branch) names it. */
 function findPr(selector = currentBranch()) {
-  const { pr } = state;
-  const names = [String(PR_NUMBER), `#${PR_NUMBER}`, PR_URL, pr?.headRefName];
-  if (!pr || !names.includes(selector)) fail(`no pull requests found for branch "${selector}"`);
-  return pr;
+  const found = allPrs().find((pr) =>
+    [String(numberOf(pr)), `#${numberOf(pr)}`, urlOf(pr), pr.headRefName].includes(selector));
+  if (!found) fail(`no pull requests found for branch "${selector}"`);
+  return found;
+}
+
+function allPrs() {
+  return [state.pr, ...(state.morePrs ?? [])].filter(Boolean);
+}
+
+function numberOf(pr) {
+  return FIRST_PR_NUMBER + allPrs().indexOf(pr);
+}
+
+function urlOf(pr) {
+  return `${REPO_URL}/pull/${numberOf(pr)}`;
 }
 
 function describePr(pr) {
@@ -105,8 +116,8 @@ function describePr(pr) {
   const failing = checks().some((check) => check.bucket === CHECK_FAIL);
   return {
     ...pr,
-    number: PR_NUMBER,
-    url: PR_URL,
+    number: numberOf(pr),
+    url: urlOf(pr),
     headRefOid: pr.mergedHead ?? headOid(pr.headRefName),
     baseRefOid: headOid(pr.baseRefName),
     mergeStateStatus: pr.isDraft ? "DRAFT" : failing ? "UNSTABLE" : "CLEAN",
@@ -147,8 +158,9 @@ function printJson(value, { json, jq }) {
 }
 
 function create(values) {
-  if (state.pr) fail(`a pull request for branch "${state.pr.headRefName}" already exists:\n${PR_URL}`);
   const branch = values.head ?? currentBranch();
+  const existing = allPrs().find((pr) => pr.headRefName === branch);
+  if (existing) fail(`a pull request for branch "${branch}" already exists:\n${urlOf(existing)}`);
   try {
     headOid(branch);
   } catch {
@@ -158,7 +170,7 @@ function create(values) {
   if (!values.fill && (values.title === undefined || body === undefined)) {
     fail("must provide `--title` and `--body` (or `--fill`) when not running interactively");
   }
-  state.pr = {
+  const created = {
     title: values.title ?? git("log", "-1", "--format=%s", branch),
     body: body ?? "",
     isDraft: values.draft ?? false,
@@ -166,8 +178,10 @@ function create(values) {
     headRefName: branch,
     baseRefName: values.base ?? "main",
   };
+  if (state.pr) state.morePrs = [...(state.morePrs ?? []), created];
+  else state.pr = created;
   save();
-  console.log(PR_URL);
+  console.log(urlOf(created));
 }
 
 function edit(pr, values) {
@@ -176,7 +190,7 @@ function edit(pr, values) {
   if (body !== undefined) pr.body = body;
   if (values.base !== undefined) pr.baseRefName = values.base;
   save();
-  console.log(PR_URL);
+  console.log(urlOf(pr));
 }
 
 function ready(pr) {
@@ -189,7 +203,7 @@ function ready(pr) {
     save();
     execFileSync("sh", ["-c", command], { stdio: "ignore", env: { ...process.env, GIT_DIR: remote } });
   }
-  console.log(`✓ Pull request example/notes-api#${PR_NUMBER} is marked as "ready for review"`);
+  console.log(`✓ Pull request example/notes-api#${numberOf(pr)} is marked as "ready for review"`);
 }
 
 /** Moves the base branch the way each GitHub merge method does. The base is an ancestor in every case. */
@@ -201,7 +215,7 @@ function land(pr, method, head) {
 }
 
 function merge(pr, values) {
-  if (pr.state !== OPEN) fail(`! Pull request example/notes-api#${PR_NUMBER} was already merged`);
+  if (pr.state !== OPEN) fail(`! Pull request example/notes-api#${numberOf(pr)} was already merged`);
   const chosen = Object.keys(MERGE_METHODS).filter((method) => values[method]);
   if (chosen.length > 1) fail("only one of --merge, --rebase, or --squash can be enabled");
   if (chosen.length === 0) fail("--merge, --rebase, or --squash required when not running interactively");
@@ -219,7 +233,7 @@ function merge(pr, values) {
   Object.assign(pr, { state: MERGED, mergedHead: head });
   state.merge = { method, pinned: expected !== undefined, admin: values.admin ?? false };
   save();
-  console.log(`✓ Merged pull request example/notes-api#${PR_NUMBER}`);
+  console.log(`✓ Merged pull request example/notes-api#${numberOf(pr)}`);
 }
 
 function printChecks() {
@@ -251,8 +265,7 @@ function main() {
   }
   if (command === "create") return create(values);
   if (command === "list") {
-    const matches = state.pr && (!values.head || values.head === state.pr.headRefName);
-    const found = matches ? [describePr(state.pr)] : [];
+    const found = allPrs().filter((pr) => !values.head || values.head === pr.headRefName).map(describePr);
     return values.json ? printJson(found, values) : console.log(found.map((pr) => pr.title).join("\n"));
   }
   const pr = findPr(positionals[0]);
@@ -260,7 +273,7 @@ function main() {
     const shown = describePr(pr);
     return values.json
       ? printJson(shown, values)
-      : console.log(`title:\t${shown.title}\nstate:\t${shown.isDraft ? "DRAFT" : shown.state}\nurl:\t${PR_URL}\n--\n${shown.body}`);
+      : console.log(`title:\t${shown.title}\nstate:\t${shown.isDraft ? "DRAFT" : shown.state}\nurl:\t${shown.url}\n--\n${shown.body}`);
   }
   if (command === "edit") return edit(pr, values);
   if (command === "ready") return ready(pr);

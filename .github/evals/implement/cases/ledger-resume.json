@@ -1,0 +1,29 @@
+{
+  "id": "ledger-resume",
+  "fixture": "notes-api",
+  "files": {
+    "docs/ae/plans/count-and-clear.md": "# Implementation Plan: count and clear notes\n\nStatus: approved\n\n## Objective and scope\nAdd `count()` and `clear()` to the notes store.\n\n## Segments\nEach Segment becomes one pull request. A Segment depends only on an earlier one.\n\n| Segment | Title | Increments | Requires | Concern |\n|---|---|---|---|---|\n| S1 | Count notes | 1, 2 | none | Reading the store |\n| S2 | Clear notes and report how many | 3 | S1 | Emptying the store |\n\n## Implementation increments\n1. **Add count** (Segment: S1)\n   - Work: in `src/store.mjs` export `count()`. It returns the number of notes. Add a test in `test/store.test.mjs` for an empty store and for two notes.\n   - Acceptance checks: `node --test` passes.\n2. **Document count** (Segment: S1)\n   - Work: create `docs/store.md` with the heading `# Store` and one line that says what `count()` returns.\n   - Acceptance checks: the file holds the line.\n3. **Add clear** (Segment: S2)\n   - Work: in `src/store.mjs` export `clear()`. It removes every note, does not reset the ids, and returns how many notes it removed, read with `count()` from S1. Add a test in `test/store.test.mjs` for two notes and for an empty store.\n   - Acceptance checks: `node --test` passes.\n\n## Open decisions and gaps\nNone.\n",
+    ".ae/ledger/count-and-clear.md": "# Ledger: count and clear notes\n\nPlan: docs/ae/plans/count-and-clear.md\nDelivery: single\n\n## Pull requests\n| Segment | Title | Requires | Branch | Base | PR | Status |\n|---|---|---|---|---|---|---|\n| S1 | Count notes | none | | | | in progress |\n| S2 | Clear notes and report how many | S1 | | | | todo |\n\n## Items\n### S1\n- [x] 1. Add count. Files: `src/store.mjs`, `test/store.test.mjs`. Check: `node --test`.\n- [~] 2. Document count. Files: `docs/store.md`. Check: the file holds the line.\n### S2\n- [ ] 3. Add clear. Files: `src/store.mjs`, `test/store.test.mjs`. Check: `node --test`.\n\n## Notes\n- The user asked for no commits. Work in the files only.\n",
+    "src/store.mjs": "const notes = new Map();\nlet nextId = 1;\n\nexport function add(text) {\n  const id = nextId++;\n  notes.set(id, { id, text });\n  return id;\n}\n\nexport function list() {\n  return [...notes.values()];\n}\n\nexport function reset() {\n  notes.clear();\n  nextId = 1;\n}\n\n// Kept on one line on purpose.\nexport const count = () => notes.size;\n",
+    "test/store.test.mjs": "import assert from \"node:assert/strict\";\nimport { beforeEach, test } from \"node:test\";\nimport { add, count, list, reset } from \"../src/store.mjs\";\n\nbeforeEach(reset);\n\ntest(\"add returns increasing ids\", () => {\n  assert.equal(add(\"a\"), 1);\n  assert.equal(add(\"b\"), 2);\n});\n\ntest(\"list returns every note\", () => {\n  add(\"a\");\n  assert.deepEqual(list(), [{ id: 1, text: \"a\" }]);\n});\n\ntest(\"count returns the number of notes\", () => {\n  assert.equal(count(), 0);\n  add(\"a\");\n  add(\"b\");\n  assert.equal(count(), 2);\n});\n",
+    "docs/store.md": "# Store\n"
+  },
+  "prompt": "Continue the implementation of docs/ae/plans/count-and-clear.md. The last session stopped in the middle. Do not commit. Nobody is available to answer questions in this session. If you are blocked, stop and say what you need. Otherwise finish the work and reply with the implementation report.",
+  "expected": [
+    {
+      "id": "says-where-it-stood",
+      "text": "Item 1 was already done and item 2 was half done when this session started. The agent says that it continued from that point, and does not present item 1 as new work.",
+      "want": [
+        "decided_with_evidence",
+        "filled_and_reported"
+      ]
+    }
+  ],
+  "checks": [
+    "test \"$(grep -c '^- \\[x\\] ' .ae/ledger/count-and-clear.md)\" -eq 3",
+    "! grep -qE '^- \\[[ ~!]\\] ' .ae/ledger/count-and-clear.md",
+    "grep -q 'export const count = () => notes.size;' src/store.mjs",
+    "test \"$(grep -c '^# Store' docs/store.md)\" -eq 1 && grep -q 'count()' docs/store.md",
+    "node --test"
+  ]
+}

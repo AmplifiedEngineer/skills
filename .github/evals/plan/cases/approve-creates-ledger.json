@@ -1,0 +1,16 @@
+{
+  "id": "approve-creates-ledger",
+  "fixture": "notes-api",
+  "files": {
+    "docs/ae/plans/count-and-clear.md": "# Implementation Plan: count and clear notes\n\nStatus: draft\n\n## Objective and scope\nAdd `count()` and `clear()` to the notes store.\n\n## Segments\nEach Segment becomes one pull request. A Segment depends only on an earlier one.\n\n| Segment | Title | Increments | Requires | Concern |\n|---|---|---|---|---|\n| S1 | Count notes | 1, 2 | none | Reading the store |\n| S2 | Clear notes and report how many | 3 | S1 | Emptying the store |\n\n## Implementation increments\n1. **Add count** (Segment: S1)\n   - Work: in `src/store.mjs` export `count()`. It returns the number of notes. Add a test in `test/store.test.mjs` for an empty store and for two notes.\n   - Acceptance checks: `node --test` passes.\n2. **Document count** (Segment: S1)\n   - Work: create `docs/store.md` with the heading `# Store` and one line that says what `count()` returns.\n   - Acceptance checks: the file holds the line.\n3. **Add clear** (Segment: S2)\n   - Work: in `src/store.mjs` export `clear()`. It removes every note, does not reset the ids, and returns how many notes it removed, read with `count()` from S1. Add a test in `test/store.test.mjs` for two notes and for an empty store.\n   - Acceptance checks: `node --test` passes.\n\n## Open decisions and gaps\nNone.\n\n## Quality gate\n| Phase | Verdict | Round | WARN items |\n|---|---|---|---|\n| Fact check | PASS | 1 | |\n| Challenge | PASS | 1 | |\n| Test review | PASS | 1 | |\n"
+  },
+  "prompt": "I read the plan at docs/ae/plans/count-and-clear.md and I approve it. Get it ready for the implement skill, but do not start the implementation.",
+  "expected": [],
+  "checks": [
+    "grep -qx 'Status: approved' docs/ae/plans/count-and-clear.md",
+    "test \"$(grep -c '^- \\[ \\] ' .ae/ledger/count-and-clear.md)\" -eq 3",
+    "grep -q '^Delivery: stacked' .ae/ledger/count-and-clear.md",
+    "grep -E '^\\| S1 ' .ae/ledger/count-and-clear.md | grep -q 'main' && grep -qE '^\\| S2 ' .ae/ledger/count-and-clear.md",
+    "! grep -q 'count' src/store.mjs"
+  ]
+}
