@@ -22,8 +22,14 @@ $dest = Join-Path $codexHome 'agents'
 $recordDir = Join-Path $codexHome 'ae-agents-installed'
 New-Item -ItemType Directory -Force -Path $dest, $recordDir | Out-Null
 
+function Get-Content64([string]$path) {
+    [Convert]::ToBase64String([IO.File]::ReadAllBytes($path))
+}
+
+# Get-FileHash is missing when PowerShell 7 starts 5.1, because 5.1 inherits the module path of 7.
+# Base64 needs -ceq, because -eq ignores case.
 function Test-SameFile([string]$a, [string]$b) {
-    (Test-Path $a) -and (Test-Path $b) -and ((Get-FileHash $a).Hash -eq (Get-FileHash $b).Hash)
+    (Test-Path $a) -and (Test-Path $b) -and ((Get-Content64 $a) -ceq (Get-Content64 $b))
 }
 
 # True when the user changed the installed file since this script last wrote it.
