@@ -34,7 +34,7 @@ const SHELLS = [
     command: "pwsh",
     script: "install.ps1",
     force: "-Force",
-    flagArgs: ["-NoProfile", "-File"],
+    flagArgs: ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"],
   },
 ];
 
