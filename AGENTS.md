@@ -38,7 +38,7 @@ Do not put development files inside `plugins/ae/`. The smoke test fails if an in
 - `plugins/ae/skills/install-agents`: user-facing. Installs the ae agents into the Codex agents folder. Claude Code gets them from the plugin.
 - `plugins/ae/skills/delegation`: loaded by other skills and by the agent, not called by users. When to start a subagent, which ae agent to pick, what the brief must hold and how to check the result. The audit, implement, plan, research and review skills load it.
 - `plugins/ae/skills/writing-style`: loaded by other skills and by the agent, not called by users. The plain, simple-English rules for any prose a person will read. The atlassian, commit, fix, plan, implement, pr, research, review, audit, debug, handoff and pr-comments skills load it.
-- `plugins/ae/skills/engineering-standards`: loaded by other skills and by the agent, not called by users. Guard rails for code design, commits, PRs, testing and deployment. The commit, debug, fix, handoff, implement, pr and review skills follow it.
+- `plugins/ae/skills/engineering-standards`: loaded by other skills and by the agent, not called by users. Guard rails for code design, commits, PRs, testing and deployment. The commit, debug, fix, implement, pr and review skills follow it.
 
 The document storage contract is [plugins/ae/skills/plan/references/document-storage.md](plugins/ae/skills/plan/references/document-storage.md), and the ledger contract is `ledger.md` beside it. The implement skill holds an identical copy of both, and the check fails when they differ.
 
@@ -50,7 +50,7 @@ Never use em dashes or en dashes in any text. Use commas, colons or parentheses.
 
 Run these from the repository root. They need Node 26; the tests also need `git`, and the smoke script needs the `claude` and `codex` CLIs. CI pins both CLIs in `ci-tools/package.json`, and also runs the PowerShell installer tests on Windows PowerShell 5.1 and PowerShell 7.
 
-- `node .github/scripts/check.mjs [repo-root]`: static checks on manifests, marketplace sources, the plugin licence copy, links, old names, skills, the research brief, README, the storage contract, template Status lines, the implement stop rules, the delegation roster and the plugin descriptions. The list of shipped skills is in `.github/scripts/skills.mjs`. Silent and exit 0 when clean, otherwise one `FAIL` line per problem and exit 1.
+- `node .github/scripts/check.mjs [repo-root]`: static checks on manifests, marketplace sources, the plugin licence copy, links, old names, skills, the research brief, README, the shared storage and ledger contracts, template Status lines, the implement stop rules, the review stack rules, the Codex and Claude Code agent files, the delegation roster and the plugin descriptions. The list of shipped skills is in `.github/scripts/skills.mjs`. Silent and exit 0 when clean, otherwise one `FAIL` line per problem and exit 1.
 - `node --test ".github/tests/**/*.test.mjs"`: plants one fault at a time in a copy of the working tree and checks that the scripts report it.
 - `shellcheck .github/scripts/*.sh plugins/ae/skills/install-agents/scripts/install.sh`: lints the shell scripts.
 - `node .github/scripts/smoke-install.mjs [claude] [codex] [--keep]`: installs the plugin from this repository into a throwaway config folder per host, checks every skill arrived and checks no `.github` or `evals` folder came with them. `--keep` leaves the folders and prints their paths.

@@ -63,7 +63,7 @@ The shared `SKILL.md` and supporting files work in both hosts. The `agents/opena
 
 ## Releases
 
-Each merge to main is a release. Release notes are on the [releases page](https://github.com/AmplifiedEngineer/skills/releases).
+A merge to main is a release when it changes a skill or an agent. Release notes are on the [releases page](https://github.com/AmplifiedEngineer/skills/releases).
 
 ## Licence
 
