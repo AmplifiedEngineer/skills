@@ -44,6 +44,9 @@ Pick the mode first. Read its guide in full before you gather anything, and foll
 | Synchronization | workflows/context-synchronization.md |
 | Handover | workflows/context-handover.md |
 
+## Saved notes
+A repo survey and a code investigation are saved to `.ae/research/<topic>.md`, which stays out of git. Look there before you start. Write the note and check its citations with the script before you reply, because the chat answer is a copy of the checked note. Follow [references/saved-notes.md](references/saved-notes.md).
+
 ## Process
 Identify the task and project; pick the mode and read its guide; discover available tools; select authoritative sources; retrieve only relevant records; preserve direct links and dates; reconcile conflicts; prepare the requested brief or change plan.
 
@@ -52,6 +55,8 @@ Identify the task and project; pick the mode and read its guide; discover availa
 - references/provider-neutrality.md
 - references/evidence-and-authority.md
 - references/integration-safety.md
+- references/saved-notes.md
+- scripts/check-citations.mjs
 - templates/context-brief.md
 - templates/repo-facts.md
 - templates/synchronization-plan.md
