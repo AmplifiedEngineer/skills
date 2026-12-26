@@ -56,8 +56,8 @@ const accepted = [
   ["a quote indented inside a list", quote("src/math.js:2", "return a + b;"), "citations: 1, with quoted code: 1, problems: 0"],
   ["a quote that keeps its own indentation", quote("src/math.js:1-3", "export function add(a, b) {", "  return a + b;", "}"), "citations: 1, with quoted code: 1, problems: 0"],
   ["a quote that starts above the cited line", quote("src/math.js:2", "export function add(a, b) {", "  return a + b;"), "citations: 1, with quoted code: 1, problems: 0"],
-  ["an address that looks like a citation", "Runs on `localhost:3000` and `127.0.0.1:80`.", "citations: 0, with quoted code: 0, problems: 0"],
-  ["a citation inside a code block", `${FENCE}\n\`src/none.js:1\`\n${FENCE}`, "citations: 0, with quoted code: 0, problems: 0"],
+  ["an address or a time that looks like a citation", "`src/math.js:1` on `localhost:3000`, `127.0.0.1:80`, `http://a.b:80/x` at `12:30:45`.", "citations: 1, with quoted code: 0, problems: 0"],
+  ["a citation inside a code block", `\`src/math.js:1\`\n\ntext\n\n${FENCE}\n\`src/none.js:1\`\n${FENCE}`, "citations: 1, with quoted code: 0, problems: 0"],
 ];
 
 for (const [name, note, summary] of accepted) {
@@ -84,6 +84,29 @@ for (const [name, note, problem] of rejected) {
     assert.equal(result.code, EXIT_PROBLEMS);
     assert.equal(result.lines[0], `FAIL ${NOTE}:1 ${problem}`);
     assert.equal(result.lines.length, 2);
+  });
+}
+
+for (const span of ["src/math.js:2:5", "src/math.js:1,99", "src/my file.js:3", "src/math.js#L99", "src/math.js:1-2,9-12"]) {
+  test(`reports ${span}, a form it cannot check`, (t) => {
+    const result = createRepo(t).check(`\`${span}\``);
+    assert.equal(result.code, EXIT_PROBLEMS);
+    assert.ok(result.lines[0].startsWith(`FAIL ${NOTE}:1 ${span}: write it as`), result.lines[0]);
+    assert.equal(result.lines.length, 2);
+  });
+}
+
+test("a note with no citation does not pass", (t) => {
+  const result = createRepo(t).check("It works.");
+  assert.equal(result.code, EXIT_PROBLEMS);
+  assert.match(result.lines[0], /^EMPTY /);
+});
+
+for (const value of ["HEAD", ""]) {
+  test(`a Commit line that holds "${value}" asks for a full reread`, (t) => {
+    const result = createRepo(t).check(`Commit: ${value}\n\n\`src/math.js:1\`\n`);
+    assert.equal(result.code, EXIT_PROBLEMS);
+    assert.match(result.lines[0], new RegExp(`^CHANGED unknown: the Commit line holds "${value}", not a commit hash`));
   });
 }
 

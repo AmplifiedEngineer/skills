@@ -6,8 +6,8 @@
  * cited files that changed since the commit the note records.
  *
  * Usage: node check-citations.mjs <note.md> [repo-root]
- * Prints one FAIL or CHANGED line per problem, then a count. Exit 0 when every citation holds and no
- * cited file changed, 1 when something needs a look, 2 when the note cannot be read. It writes nothing.
+ * Prints one FAIL, CHANGED or EMPTY line per problem, then a count. Exit 0 when every citation holds
+ * and no cited file changed, 1 when something needs a look, 2 when the note cannot be read. It writes nothing.
  */
 import { spawnSync } from "node:child_process";
 import { readFileSync, realpathSync, statSync } from "node:fs";
@@ -20,15 +20,24 @@ const ENCODING = "utf8";
 const LINE_BREAK = /\r?\n/;
 /** A path in backticks, then a line or a line range. */
 const CITATION = /`([^`\s:]+):(\d+)(?:-(\d+))?`/g;
+const CODE_SPAN = /`([^`]+)`/g;
+/** Forms that point at a line but that CITATION cannot read: `a.js:3:5`, `a.js:1,9`, `a b.js:3`, `a.js#L3`. */
+const UNREADABLE = [
+  /^[^:]*[./][^:]*:\d+(?:-\d+)?[:,][\d:,\s-]+$/,
+  /^[^:]*\s[^:]*\.\w+:\d+(?:-\d+)?$/,
+  /^[^:]*[./][^:]*#L\d+(?:-L?\d+)?$/,
+];
 /** An address such as `127.0.0.1:80` or `localhost:3000` has the same shape as a citation. */
 const ADDRESS = /^(?:localhost|\d{1,3}(?:\.\d{1,3}){3})$/;
 const FENCE = /^\s*(`{3,}|~{3,})/;
-const COMMIT_LINE = /^(?:- )?Commit:\s*`?([0-9a-f]{7,64})`?\s*$/m;
+const COMMIT_LINE = /^(?:- )?Commit:[ \t]*(.*?)[ \t]*$/m;
+const COMMIT_HASH = /^`?([0-9a-f]{7,64})`?$/;
 
 /** Reads the note into citations, each with its line in the note and the code block under it. */
 export function parseNote(text) {
   const lines = text.split(LINE_BREAK);
   const citations = [];
+  const unreadable = [];
   let index = 0;
   while (index < lines.length) {
     const fence = FENCE.exec(lines[index]);
@@ -43,6 +52,9 @@ export function parseNote(text) {
           code: /** @type {string[] | undefined} */ (undefined),
         }));
       citations.push(...found);
+      for (const [, span] of lines[index].matchAll(CODE_SPAN)) {
+        if (UNREADABLE.some((form) => form.test(span))) unreadable.push({ span, noteLine: index + 1 });
+      }
       index += 1;
       continue;
     }
@@ -55,7 +67,7 @@ export function parseNote(text) {
     const opening = index - block.length - 2;
     if (last && last.code === undefined && lines.slice(last.noteLine, opening).every(isBlank)) last.code = block;
   }
-  return { commit: COMMIT_LINE.exec(text)?.[1], citations };
+  return { commit: COMMIT_LINE.exec(text)?.[1], citations, unreadable };
 }
 
 function closes(line, marker) {
@@ -119,7 +131,9 @@ export function problemWith({ file, start, end, code }, root) {
 }
 
 /** The cited files that differ from `commit`, committed or not, or the reason git cannot tell. */
-function changedSince(commit, files, root) {
+function changedSince(value, files, root) {
+  const commit = COMMIT_HASH.exec(value)?.[1];
+  if (!commit) return { reason: `the Commit line holds "${value}", not a commit hash` };
   const known = spawnSync("git", ["cat-file", "-e", `${commit}^{commit}`], { cwd: root });
   if (known.status !== 0) return { reason: `commit ${commit} is not in this repository` };
   const paths = files.map((file) => `:(literal)${path.posix.normalize(file)}`);
@@ -136,15 +150,19 @@ function main([note, root = process.cwd()]) {
     console.error("usage: check-citations.mjs <note.md> [repo-root]");
     return EXIT_USAGE;
   }
-  const { commit, citations } = parseNote(text);
-  const problems = [];
+  const { commit, citations, unreadable } = parseNote(text);
+  const problems = unreadable.map(({ span, noteLine }) =>
+    `FAIL ${note}:${noteLine} ${span}: write it as \`path:line\` or \`path:start-end\`. A path with a space needs a hand check`);
+  if (citations.length === 0 && unreadable.length === 0) {
+    problems.push("EMPTY no citation found, so nothing was checked");
+  }
   const good = new Set();
   for (const citation of citations) {
     const reason = problemWith(citation, root);
     if (reason) problems.push(`FAIL ${note}:${citation.noteLine} ${citation.file}:${citation.start}: ${reason}`);
     else good.add(citation.file);
   }
-  if (commit && good.size > 0) {
+  if (commit !== undefined && good.size > 0) {
     const { files, reason } = changedSince(commit, [...good], root);
     if (reason) problems.push(`CHANGED unknown: ${reason}. Read every cited file again`);
     else problems.push(...files.map((file) => `CHANGED ${file}: differs from commit ${commit}. Read it again`));
