@@ -1,7 +1,8 @@
 # Copies the ae Codex agents into Codex's agent folder. It keeps a copy of each file it installs, so
 # on the next run it can tell an older shipped version (replaced) from a user's edit (kept unless
 # -Force). Agents that no longer ship are removed when the user has not edited them.
-# Runs on Windows PowerShell 5.1 and PowerShell 7.
+# Runs on Windows PowerShell 5.1 and PowerShell 7. Start it with -ExecutionPolicy Bypass, because 5.1
+# blocks script files by default on desktop Windows. The flag lasts for that one process.
 [CmdletBinding()]
 param([switch]$Force)
 
