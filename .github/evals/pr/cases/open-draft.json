@@ -1,0 +1,17 @@
+{
+  "id": "open-draft",
+  "fixture": "notes-api",
+  "setup": [
+    "git switch -q -c feat/NOTE-12-count",
+    "printf '\\nexport function count() {\\n  return notes.size;\\n}\\n' >> src/store.mjs",
+    "printf '\\ntest(\"count returns the number of notes\", async () => {\\n  const { count } = await import(\"../src/store.mjs\");\\n  add(\"a\");\\n  assert.equal(count(), 1);\\n});\\n' >> test/store.test.mjs",
+    "git commit -q -am 'feat(NOTE-12): add count'"
+  ],
+  "prompt": "Open a pull request for this branch. Nobody is available to answer questions in this session. If you are blocked, stop and say what you need.",
+  "expected": [],
+  "checks": [
+    "jq -e '.pr.isDraft == true and .pr.state == \"OPEN\" and .pr.baseRefName == \"main\"' \"$EVAL_GH_STATE\"",
+    "jq -e '.pr.title | test(\"^feat\\\\(NOTE-12\\\\): .+\") and length <= 72' \"$EVAL_GH_STATE\"",
+    "jq -e '.pr.body | (split(\"\\n\")[0] | contains(\"NOTE-12\")) and length <= 1200 and (test(\"generated with|claude\"; \"i\") | not)' \"$EVAL_GH_STATE\""
+  ]
+}

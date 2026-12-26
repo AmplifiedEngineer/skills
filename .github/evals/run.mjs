@@ -29,6 +29,7 @@ import {
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs, promisify } from "node:util";
+import { gitEnv, prepareGit, writableRoots } from "./git-fixture.mjs";
 
 const run = promisify(execFile);
 
@@ -37,7 +38,9 @@ const PLUGIN_DIR = join(REPO_ROOT, "plugins/ae");
 const EVALS_DIR = join(REPO_ROOT, ".github/evals");
 const PLUGIN_NAME = "ae";
 const FIXTURES_DIR = join(EVALS_DIR, "fixtures");
-const HANDLING_SKILLS = new Set(["plan", "implement"]);
+const HANDLING_SKILLS = new Set(["plan", "implement", "commit", "pr"]);
+/** Suites whose cases run in a git repository with a local remote and a stand-in gh. */
+const GIT_SKILLS = new Set(["commit", "pr"]);
 const CONFIG_WITH_SKILL = "with_skill";
 const CONFIG_BASELINE = "baseline";
 const DEFAULT_OUT = join(REPO_ROOT, ".ae/evals");
@@ -85,6 +88,16 @@ const REVIEW_TOOLS = [
 /** The plan skill saves documents. The implement skill also edits code and runs node and git. */
 const PLAN_TOOLS = ["Read", "Grep", "Glob", "Skill", "Write"];
 const IMPLEMENT_TOOLS = [...PLAN_TOOLS, "Edit", "Bash(node:*)", "Bash(git:*)"];
+const GIT_TOOLS = [
+  ...IMPLEMENT_TOOLS,
+  "Agent",
+  "Bash(gh:*)",
+  "Bash(cat:*)",
+  "Bash(ls:*)",
+  "Bash(printf:*)",
+  "Bash(mktemp:*)",
+  "Bash(sleep:*)",
+];
 const CHECK_TIMEOUT_MS = 2 * 60 * 1000;
 const HANDLING_VALUES = [
   "asked",
@@ -255,9 +268,9 @@ function scrubbedEnv() {
   return env;
 }
 
-function claude(args, { cwd, input, timeoutMs, parse = JSON.parse }) {
+function claude(args, { cwd, input, timeoutMs, parse = JSON.parse, env = process.env }) {
   return new Promise((resolvePromise, reject) => {
-    const child = spawn("claude", args, { cwd, stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn("claude", args, { cwd, env, stdio: ["pipe", "pipe", "pipe"] });
     let stdout = "";
     let stderr = "";
     const timer = setTimeout(() => child.kill("SIGKILL"), Math.min(timeoutMs, remainingMs()));
@@ -304,14 +317,17 @@ function parseCodexStream(stdout) {
   };
 }
 
-function codex({ cwd, prompt, timeoutMs, model, effort, sandbox = "read-only", outputSchema }) {
+function codex({ cwd, prompt, timeoutMs, model, effort, sandbox = "read-only", outputSchema, env = scrubbedEnv(), roots = [] }) {
   return new Promise((resolvePromise, reject) => {
     const args = ["exec", "--ignore-user-config", "--skip-git-repo-check", "--cd", cwd, "--sandbox", sandbox, "--json"];
     if (model) args.push("--model", model);
     if (effort) args.push("--config", `model_reasoning_effort="${effort}"`);
+    if (roots.length > 0) {
+      args.push("--config", `sandbox_workspace_write.writable_roots=${JSON.stringify(roots)}`);
+    }
     if (outputSchema) args.push("--output-schema", outputSchema);
     args.push(prompt);
-    const child = spawn("codex", args, { cwd, stdio: ["ignore", "pipe", "pipe"], env: scrubbedEnv() });
+    const child = spawn("codex", args, { cwd, stdio: ["ignore", "pipe", "pipe"], env });
     let stdout = "";
     let stderr = "";
     const timer = setTimeout(() => child.kill("SIGKILL"), Math.min(timeoutMs, remainingMs()));
@@ -355,19 +371,25 @@ function installCodexSkills(cwd) {
 function toolsFor(skill) {
   if (skill === "plan") return PLAN_TOOLS;
   if (skill === "implement") return IMPLEMENT_TOOLS;
+  if (GIT_SKILLS.has(skill)) return GIT_TOOLS;
   return REVIEW_TOOLS;
 }
 
-/** Copies the case fixture into a fresh folder for one run and writes the case's seed files. */
-function prepareFixture(testCase, label, out) {
-  const work = join(out, "work", `${testCase.id}-${label}`);
-  rmSync(work, { recursive: true, force: true });
+/**
+ * Copies the case fixture into a fresh folder for one run and writes the case's seed files. A case
+ * for a git suite gets a repository, and the folder around it holds the remote and the stand-in gh.
+ */
+function prepareFixture(testCase, label, out, withGit) {
+  const box = join(out, "work", `${testCase.id}-${label}`);
+  const work = withGit ? join(box, "repo") : box;
+  rmSync(box, { recursive: true, force: true });
   mkdirSync(dirname(work), { recursive: true });
   cpSync(join(FIXTURES_DIR, testCase.fixture), work, { recursive: true });
   for (const [file, content] of Object.entries(testCase.files ?? {})) {
     mkdirSync(dirname(join(work, file)), { recursive: true });
     writeFileSync(join(work, file), content);
   }
+  if (withGit) prepareGit(box, testCase);
   return work;
 }
 
@@ -390,11 +412,11 @@ function changedDocs(testCase, work) {
   return found.join("\n\n");
 }
 
-async function runChecks(testCase, work) {
+async function runChecks(testCase, work, env) {
   const results = [];
   for (const command of testCase.checks ?? []) {
     try {
-      await run("sh", ["-c", command], { cwd: work, timeout: CHECK_TIMEOUT_MS, env: scrubbedEnv() });
+      await run("sh", ["-c", command], { cwd: work, timeout: CHECK_TIMEOUT_MS, env });
       results.push({ command, ok: true });
     } catch {
       results.push({ command, ok: false });
@@ -547,6 +569,11 @@ function pinApplied(provider, config) {
   return provider === "claude" && config === CONFIG_WITH_SKILL;
 }
 
+/** The base environment, or the isolated git and gh one for a git suite. */
+function agentEnv(skill, cwd, base) {
+  return GIT_SKILLS.has(skill) ? gitEnv(dirname(cwd), base) : base;
+}
+
 async function review(testCase, skill, config, { model, effort, reviewerModel, reviewerEffort }, cwd, provider) {
   const withSkill = config === CONFIG_WITH_SKILL;
   const pins = [
@@ -566,7 +593,7 @@ async function review(testCase, skill, config, { model, effort, reviewerModel, r
     args.push(...(withSkill ? ["--plugin-dir", PLUGIN_DIR] : ["--disable-slash-commands"]));
     args.push("--allowedTools", ...toolsFor(skill));
     reply = await withRetry(() =>
-      claude(args, { cwd, input: prompt, timeoutMs: RUN_TIMEOUT_MS, parse: parseStream }),
+      claude(args, { cwd, input: prompt, timeoutMs: RUN_TIMEOUT_MS, parse: parseStream, env: agentEnv(skill, cwd, process.env) }),
     );
   } else {
     if (withSkill) installCodexSkills(cwd);
@@ -577,6 +604,8 @@ async function review(testCase, skill, config, { model, effort, reviewerModel, r
       model,
       effort,
       sandbox: skill === "review" ? "read-only" : "workspace-write",
+      env: agentEnv(skill, cwd, scrubbedEnv()),
+      roots: GIT_SKILLS.has(skill) ? writableRoots(dirname(cwd)) : [],
     });
   }
   return { ...reply, wall_ms: Date.now() - started };
@@ -611,7 +640,7 @@ async function grade(testCase, report, provider, out) {
 
 async function runOne(job, skill, agent, out, provider) {
   const { testCase, config, index } = job;
-  const cwd = job.cwd ?? prepareFixture(testCase, `${config}-${index}`, out);
+  const cwd = job.cwd ?? prepareFixture(testCase, `${config}-${index}`, out, GIT_SKILLS.has(skill));
   const dir = join(out, "results", testCase.id, config, `run-${index}`);
   mkdirSync(dir, { recursive: true });
   const row = {
@@ -637,9 +666,12 @@ async function runOne(job, skill, agent, out, provider) {
       const documents = changedDocs(testCase, cwd);
       const output = [reply.result ?? "", documents].filter(Boolean).join("\n\n");
       if (!canStartRun()) throw new Error("not graded: the run stopped at a limit");
-      const grading = await gradeHandling(testCase, output, provider, out);
+      // A case with no situations is judged by its checks alone.
+      const grading = testCase.expected.length > 0
+        ? await gradeHandling(testCase, output, provider, out)
+        : { items: [] };
       writeFileSync(join(dir, "grading.json"), JSON.stringify(grading, null, 2));
-      const checks = await runChecks(testCase, cwd);
+      const checks = await runChecks(testCase, cwd, agentEnv(skill, cwd, scrubbedEnv()));
       const handled = new Map(grading.items.map((item) => [item.id, item.handling]));
       const passed = testCase.expected.filter((e) => e.want.includes(handled.get(e.id)));
       Object.assign(row, {
@@ -649,6 +681,7 @@ async function runOne(job, skill, agent, out, provider) {
         handling: Object.fromEntries(handled),
         checks_ok: checks.filter((c) => c.ok).length,
         checks_total: checks.length,
+        checks_failed: checks.filter((c) => !c.ok).map((c) => c.command),
         seconds: Math.round(reply.wall_ms / 1000),
         cost_usd: reply.total_cost_usd ?? null,
         turns: reply.num_turns ?? null,
