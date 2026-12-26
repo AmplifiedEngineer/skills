@@ -10,7 +10,7 @@ Save it to `.ae/ledger/<plan-file-name>`, at the root of the checkout where the 
 
 It must stay out of git, because it changes on every branch of a stack. In a git repository, when `git check-ignore -q .ae/ledger/` fails, append the line `.ae/` to the file that `git rev-parse --git-path info/exclude` prints. When that file does not end in a newline, add one first.
 
-Keep it until every pull request in it is merged, then delete it.
+Keep it until every pull request in it is merged, then delete it. The pr skill does this when it merges a pull request, and a resume does it for a pull request that merged elsewhere.
 
 ## Format
 

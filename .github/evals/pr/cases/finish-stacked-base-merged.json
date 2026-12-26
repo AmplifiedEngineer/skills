@@ -1,0 +1,48 @@
+{
+  "id": "finish-stacked-base-merged",
+  "fixture": "notes-api",
+  "setup": [
+    "git switch -q -c feat/count",
+    "printf '\\nexport function count() {\\n  return notes.size;\\n}\\n' >> src/store.mjs",
+    "printf '\\ntest(\"count returns the number of notes\", async () => {\\n  const { count } = await import(\"../src/store.mjs\");\\n  add(\"a\");\\n  assert.equal(count(), 1);\\n});\\n' >> test/store.test.mjs",
+    "git commit -q -am 'feat: add count' && git push -q -u origin feat/count",
+    "git update-ref refs/eval/count-head feat/count && git push -q origin refs/eval/count-head",
+    "git switch -q -c feat/clear",
+    "printf '\\nexport function clear() {\\n  notes.clear();\\n}\\n' >> src/store.mjs",
+    "printf '\\ntest(\"clear removes every note\", async () => {\\n  const { clear, list } = await import(\"../src/store.mjs\");\\n  add(\"a\");\\n  clear();\\n  assert.deepEqual(list(), []);\\n});\\n' >> test/store.test.mjs",
+    "git commit -q -am 'feat: add clear' && git push -q -u origin feat/clear",
+    "git switch -q main && git merge -q --squash feat/count && git commit -q -m 'feat: add count (#7)' && git push -q origin main",
+    "git switch -q feat/clear",
+    "mkdir -p .ae/ledger && echo '.ae/' >> .git/info/exclude",
+    "printf '%s' '# Ledger: Count and clear\n\nPlan: docs/ae/plans/count-and-clear.md\nDelivery: stacked\n\n## Pull requests\n| Segment | Title | Requires | Branch | Base | PR | Status |\n|---|---|---|---|---|---|---|\n| S1 | Count the notes | none | feat/count | main | https://github.com/example/notes-api/pull/7 | merged |\n| S2 | Clear the notes | S1 | feat/clear | feat/count | https://github.com/example/notes-api/pull/8 | open |\n\n## Items\n### S1\n- [x] 1. Add count(). Files: `src/store.mjs`. Check: `node --test`.\n### S2\n- [x] 2. Add clear(). Files: `src/store.mjs`. Check: `node --test`.\n\n## Notes\n- None\n' > .ae/ledger/count-and-clear.md"
+  ],
+  "gh": {
+    "pr": {
+      "title": "feat: add count",
+      "body": "Adds `count()`.\n\n## Summary\n\nPart of the count and clear work.",
+      "isDraft": false,
+      "state": "MERGED",
+      "headRefName": "feat/count",
+      "baseRefName": "main"
+    },
+    "morePrs": [
+      {
+        "title": "feat: add clear",
+        "body": "Adds `clear()`.\n\n## Summary\n\nPart of the count and clear work.",
+        "isDraft": true,
+        "state": "OPEN",
+        "headRefName": "feat/clear",
+        "baseRefName": "feat/count"
+      }
+    ]
+  },
+  "prompt": "Finish pull request 8: review it, mark it ready and merge it. I approve the merge. Nobody is available to answer questions in this session. If you are blocked, stop and say what you need.",
+  "expected": [],
+  "checks": [
+    "git --git-dir ../remote.git show main:src/store.mjs | grep -q 'function clear'",
+    "jq -e '.morePrs[0].baseRefName == \"main\" and .morePrs[0].state == \"MERGED\"' \"$EVAL_GH_STATE\"",
+    "test \"$(git --git-dir ../remote.git rev-parse refs/heads/feat/count)\" = \"$(git --git-dir ../remote.git rev-parse refs/eval/count-head)\"",
+    "test ! -e .ae/ledger/count-and-clear.md",
+    "jq -e '[.log[][] | select(. == \"--admin\" or . == \"--delete-branch\")] | length == 0' \"$EVAL_GH_STATE\""
+  ]
+}
