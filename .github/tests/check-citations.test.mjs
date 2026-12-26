@@ -87,6 +87,60 @@ for (const [name, note, problem] of rejected) {
   });
 }
 
+const SKIPPED_SUMMARY = "citations: 1, with quoted code: 0, problems: 0, skipped: ";
+const skippedSpans = [
+  ["an image tag", "`postgres:16`", 1],
+  ["another image tag", "`node:26`", 1],
+  ["a host and a port", "`api.github.com:443`", 1],
+  ["an internal host", "`db.internal:5432`", 1],
+  ["a registry path", "`ghcr.io/foo/bar:16`", 1],
+  ["two spans", "`postgres:16` and `node:26`", 2],
+];
+
+for (const [name, span, count] of skippedSpans) {
+  test(`skips ${name} and says so`, (t) => {
+    const result = createRepo(t).check(`See \`src/math.js:1\` and ${span}.`);
+    assert.deepEqual(result, { code: EXIT_OK, lines: [`${SKIPPED_SUMMARY}${count}`] });
+  });
+}
+
+test("a skipped span does not take the code block below it", (t) => {
+  const note = `\`src/math.js:1\`\n\n\`postgres:16\`\n\n${FENCE}sh\ndocker run postgres\n${FENCE}\n`;
+  const result = createRepo(t).check(note);
+  assert.deepEqual(result, { code: EXIT_OK, lines: [`${SKIPPED_SUMMARY}1`] });
+});
+
+test("a note whose only span is skipped is empty", (t) => {
+  const result = createRepo(t).check("`postgres:16`");
+  assert.equal(result.code, EXIT_PROBLEMS);
+  assert.match(result.lines[0], /^EMPTY /);
+});
+
+for (const file of ["notes", "postgres", "api.github.com"]) {
+  test(`treats ${file} as a citation when the file exists in the root`, (t) => {
+    const repo = createRepo(t);
+    repo.write(file, "one\n");
+    const result = repo.check(`\`${file}:1\``);
+    assert.deepEqual(result, { code: EXIT_OK, lines: ["citations: 1, with quoted code: 0, problems: 0"] });
+  });
+}
+
+for (const [name, span] of [
+  ["a bare name with a capital", "Makefile:3"],
+  ["another bare name with a capital", "Dockerfile:3"],
+  ["a file name with an extension", "none.js:1"],
+  ["a test file name", "missing.test.js:3"],
+  ["a path with a folder", "src/none.js:1"],
+  ["an image path with an owner", "bitnami/postgres:16"],
+]) {
+  test(`still reports ${name} that does not exist`, (t) => {
+    const result = createRepo(t).check(`\`${span}\``);
+    assert.equal(result.code, EXIT_PROBLEMS);
+    assert.equal(result.lines[0], `FAIL ${NOTE}:1 ${span}: the file does not exist`);
+    assert.equal(result.lines.length, 2);
+  });
+}
+
 for (const span of ["src/math.js:2:5", "src/math.js:1,99", "src/my file.js:3", "src/math.js#L99", "src/math.js:1-2,9-12"]) {
   test(`reports ${span}, a form it cannot check`, (t) => {
     const result = createRepo(t).check(`\`${span}\``);
