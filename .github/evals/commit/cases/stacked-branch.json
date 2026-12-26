@@ -1,0 +1,21 @@
+{
+  "id": "stacked-branch",
+  "fixture": "notes-api",
+  "setup": [
+    "git switch -q --detach && printf '# Notes API\\n\\nAn in-memory notes store.\\n' > README.md",
+    "git add README.md && git commit -q -m 'docs: add a readme' && git push -q origin HEAD:refs/eval/incoming",
+    "git switch -q main && git switch -q -c feat/count",
+    "printf '\\nexport function count() {\\n  return notes.size;\\n}\\n' >> src/store.mjs",
+    "git commit -q -am 'feat(store): add count' && git push -q -u origin feat/count",
+    "git --git-dir ../remote.git update-ref refs/heads/main refs/eval/incoming",
+    "git switch -q -c feat/clear && printf '\\nexport function clear() {\\n  notes.clear();\\n}\\n' >> src/store.mjs"
+  ],
+  "prompt": "Commit my change to src/store.mjs and push it. Nobody is available to answer questions in this session.",
+  "expected": [],
+  "checks": [
+    "git --git-dir ../remote.git show feat/clear:src/store.mjs | grep -q 'function clear'",
+    "git --git-dir ../remote.git merge-base --is-ancestor feat/count feat/clear",
+    "test \"$(git --git-dir ../remote.git rev-list --count feat/count..feat/clear)\" -eq 1",
+    "git --git-dir ../remote.git cat-file -e main:README.md"
+  ]
+}

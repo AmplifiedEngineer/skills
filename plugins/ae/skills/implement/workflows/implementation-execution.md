@@ -30,11 +30,11 @@ Deliver the plan as small pull requests, one per Segment, not as one large chang
    - Single: one branch and one PR. Use it for a plan with one Segment.
 3. **Work one Segment at a time, in order.**
    - Never commit on the default branch. Create the branch before the first change, with the name in the ledger, else `<type>/<segment-slug>`.
-   - Make one small commit per ledger item with the commit skill, then mark the item.
+   - Make one small commit per ledger item with the commit skill, then mark the item. Tell the commit skill the Segment's base from the ledger each time, so it does not rebase a stacked branch onto the default branch.
    - Run the verification workflow on the Segment before you open its PR. Fix failures first.
    - Open the draft PR with the pr skill. Its title and body describe that Segment only.
    - Start the next Segment only after this one verifies.
-4. **Never rewrite earlier Segments.** Do not rebase, amend or force-push a branch that already has a PR. When a later Segment needs a fix in an earlier one, commit the fix on the earlier branch and tell the user the later branches need a merge of it.
+4. **Never rewrite earlier Segments.** Do not rebase, amend or force-push a branch that already has a PR. When a later Segment needs a fix in an earlier one, commit the fix on the earlier branch and tell the user the later branches need a merge of it. After such a merge the commit skill stops before it pushes, and the user decides how to push.
 5. **Stop at a block.** A block in one Segment stops that Segment and every Segment that depends on it. Keep working on independent ones.
 6. **Finish only on request.** Do not review, merge or promote the PRs. The pr skill does that when the user asks.
 

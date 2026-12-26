@@ -118,6 +118,18 @@ describe("stand-in gh", () => {
     assert.match(box.gh("pr", "create", "--title", "x", "--body", "x").stderr, /already exists/);
   });
 
+  test("onCreate runs once, after the first pull request opens", (t) => {
+    const move = `git update-ref refs/heads/main refs/eval/incoming && echo x >> "$GIT_DIR/runs"`;
+    const box = createBox(t, { setup: [...PUSH_BRANCH, ...NEW_HEAD], gh: { onCreate: move } });
+    const create = ["pr", "create", "--title", "x", "--body", "x", "--head"];
+    assert.equal(box.gh(...create, BRANCH).status, 0);
+    box.git("push", "-q", "origin", "HEAD:refs/heads/feat/next");
+    assert.equal(box.gh(...create, "feat/next").status, 0);
+    const remoteRef = (ref) => box.git("ls-remote", "origin", ref).split("\t")[0];
+    assert.equal(remoteRef("refs/heads/main"), remoteRef("refs/eval/incoming"));
+    assert.equal(box.sh("wc -l < ../remote.git/runs").stdout.trim(), "1");
+  });
+
   test("a failing check makes gh pr checks fail", (t) => {
     const box = readyBox(t, { checks: [{ name: "scan", bucket: "fail" }] });
     assert.equal(box.gh("pr", "checks", "7").status, 1);
