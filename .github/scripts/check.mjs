@@ -21,6 +21,7 @@ import {
   splitFrontmatter,
   visibleEntries,
 } from "./codex-agents.mjs";
+import { SKILL_NAMES } from "./skills.mjs";
 
 const ROOT_PLUGIN = "plugins/ae/plugin.json";
 const CLAUDE_PLUGIN = "plugins/ae/.claude-plugin/plugin.json";
@@ -40,7 +41,6 @@ const INSTALL_PREFIX_ASSIGNMENTS = [
   [`${INSTALL_SKILL_DIR}/scripts/install.ps1`, `$prefix = '${INSTALL_FILE_PREFIX}'`],
 ];
 const BUILD_AGENTS_COMMAND = "node .github/scripts/build-agents.mjs";
-const SKILL_NAMES = ["plan", "implement", "research", "review", "commit", "pr", "atlassian", "audit", "pr-comments", "debug", "fix", "handoff", "install-agents", "delegation", "writing-style", "engineering-standards"];
 const SKILL_FILE = "SKILL.md";
 const OLD_NAME_PATTERN =
   /engineering[ -](architect|implementation|context)|\b(planner|implementer|researcher)\b|(?<![\w-])pull-request(?![\w-])/gi;
@@ -93,6 +93,8 @@ const CHECK_CODEX_AGENTS = 12;
 const CHECK_CLAUDE_AGENTS = 13;
 const CHECK_REVIEW_STACKS = 14;
 const CHECK_DELEGATION_ROSTER = 15;
+const CHECK_STORAGE_LINKS = 16;
+const CHECK_DESCRIPTIONS = 17;
 
 const REASON_INVALID_JSON = "invalid JSON";
 const REASON_MISSING_FILE = "missing file";
@@ -116,6 +118,8 @@ const REASON_BAD_DESCRIPTION = "description needs quotes or no ' #' and ': '";
 const REASON_DIFFERS = "differs from";
 const REASON_WRONG_SOURCE = `plugin source is not ${PLUGIN_SOURCE}`;
 const REASON_UNEXPECTED_STATUS = "unexpected Status line";
+const REASON_UNKNOWN_TEMPLATE = "unknown template";
+const REASON_DESCRIPTION_MISMATCH = "description differs from";
 const REASON_MISSING_STORAGE_LINK = "missing link to references/document-storage.md";
 const REASON_MISSING_STOP_RULE = "missing stop rule";
 const REASON_MISSING_STATUS_GATE = "missing status gate";
@@ -488,7 +492,7 @@ function checkTemplateStatuses() {
   for (const name of visibleEntries(TEMPLATES_DIR)) {
     const file = `${TEMPLATES_DIR}/${name}`;
     if (isFile(file) && !known.includes(name)) {
-      out.push(fail(CHECK_TEMPLATES, file, REASON_UNEXPECTED_STATUS));
+      out.push(fail(CHECK_TEMPLATES, file, REASON_UNKNOWN_TEMPLATE));
     }
   }
   return out;
@@ -497,9 +501,9 @@ function checkTemplateStatuses() {
 function checkStorageLinks() {
   const out = [];
   for (const file of STORAGE_LINK_FILES) {
-    if (!isFile(file)) out.push(fail(CHECK_TEMPLATES, file, REASON_MISSING_FILE));
+    if (!isFile(file)) out.push(fail(CHECK_STORAGE_LINKS, file, REASON_MISSING_FILE));
     else if (!(readText(file) ?? "").includes(STORAGE_LINK)) {
-      out.push(fail(CHECK_TEMPLATES, file, REASON_MISSING_STORAGE_LINK));
+      out.push(fail(CHECK_STORAGE_LINKS, file, REASON_MISSING_STORAGE_LINK));
     }
   }
   return out;
@@ -637,6 +641,26 @@ function checkDelegationRoster() {
   ];
 }
 
+// Every description a manifest or marketplace file shows for the plugin; a missing one reads as "".
+function shownDescriptions(file) {
+  const parsed = parseJson(file);
+  if (!parsed.ok || !isObject(parsed.value)) return [];
+  const { description, metadata, plugins } = parsed.value;
+  if (!Array.isArray(plugins)) return [description ?? ""];
+  const name = jsonField(ROOT_PLUGIN, "name");
+  const entries = plugins.filter((entry) => isObject(entry) && entry.name === name);
+  return [metadata?.description ?? "", ...entries.map((entry) => entry.description ?? "")];
+}
+
+// The Codex marketplace format has no description, so only the Claude files are compared.
+function checkDescriptions() {
+  const expected = jsonField(ROOT_PLUGIN, "description");
+  if (expected === "") return [];
+  return [CLAUDE_PLUGIN, CLAUDE_MARKET]
+    .filter((file) => shownDescriptions(file).some((text) => text !== expected))
+    .map((file) => fail(CHECK_DESCRIPTIONS, file, `${REASON_DESCRIPTION_MISMATCH} ${ROOT_PLUGIN}`));
+}
+
 const CHECKS = [
   checkJsonParses,
   checkManifests,
@@ -654,6 +678,7 @@ const CHECKS = [
   checkClaudeAgents,
   checkReviewStacks,
   checkDelegationRoster,
+  checkDescriptions,
 ];
 
 function main() {

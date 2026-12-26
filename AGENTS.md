@@ -48,19 +48,20 @@ Never use em dashes or en dashes in any text. Use commas, colons or parentheses.
 
 ## Checks
 
-Run these from the repository root. They need Node 26; the tests also need `git`, and the smoke script needs the `claude` and `codex` CLIs.
+Run these from the repository root. They need Node 26; the tests also need `git`, and the smoke script needs the `claude` and `codex` CLIs. CI pins both CLIs in `ci-tools/package.json`, and also runs the PowerShell installer tests on Windows PowerShell 5.1 and PowerShell 7.
 
-- `node .github/scripts/check.mjs [repo-root]`: static checks on manifests, marketplace sources, the plugin licence copy, links, old names, skills, the research brief, README, the storage contract, template Status lines, the implement stop rules and the delegation roster. Silent and exit 0 when clean, otherwise one `FAIL` line per problem and exit 1.
+- `node .github/scripts/check.mjs [repo-root]`: static checks on manifests, marketplace sources, the plugin licence copy, links, old names, skills, the research brief, README, the storage contract, template Status lines, the implement stop rules, the delegation roster and the plugin descriptions. The list of shipped skills is in `.github/scripts/skills.mjs`. Silent and exit 0 when clean, otherwise one `FAIL` line per problem and exit 1.
 - `node --test ".github/tests/**/*.test.mjs"`: plants one fault at a time in a copy of the working tree and checks that the scripts report it.
+- `shellcheck .github/scripts/*.sh plugins/ae/skills/install-agents/scripts/install.sh`: lints the shell scripts.
 - `node .github/scripts/smoke-install.mjs [claude] [codex] [--keep]`: installs the plugin from this repository into a throwaway config folder per host, checks every skill arrived and checks no `.github` or `evals` folder came with them. `--keep` leaves the folders and prints their paths.
 
 ## Evals
 
 Evals live in `.github/evals/`. Run one with `node .github/evals/run.mjs <skill> [--provider claude|codex] [--case <id>] [--runs <n>] [--model <name>] [--effort <level>] [--configs with_skill,baseline]`. The selected CLI runs each case with and without the skill, and that same host grades the report against the expected findings or situations. The default provider is `claude`; Codex uses its CLI default model unless `--model` is supplied, and ignores user configuration to isolate personal plugins and settings. `--effort` sets the run's effort: `--effort` for Claude Code, `model_reasoning_effort` for Codex. The grader keeps its own fixed model and effort, so a comparison changes only the agent under test. Results go to `.ae/evals/<provider>/`, which is gitignored. Pass `--out` to keep each model and effort in its own folder.
 
-Run evals locally, never in CI. Before opening a pull request that changes a file under `plugins/ae/skills/` or `plugins/ae/agents/`, run the suites that the change affects (`plan`, `implement` or `review`) for both `claude` and `codex`, with the default three runs and both `with_skill` and `baseline` configurations. For `review`, a small fixed set of cases is enough: `rb-maui-3181`, `rb-katana-openapi-client-309` and `playbook-777`, one run each against `main` and the branch. Review the tables, confirm the `with_skill` runs meet the expected findings or handlings, and confirm every fixture check passes. Investigate and fix failures, then rerun the affected suite before opening the pull request. A change that skips a suite says so in the pull request description. The `atlassian`, `audit`, `commit`, `debug`, `delegation`, `engineering-standards`, `fix`, `handoff`, `pr`, `pr-comments`, `research` and `writing-style` skills do not have eval suites yet.
+Run evals locally, never in CI. Before opening a pull request that changes a file under `plugins/ae/skills/` or `plugins/ae/agents/`, run the suites that the change affects (`plan`, `implement` or `review`) for both `claude` and `codex`, with the default three runs and both `with_skill` and `baseline` configurations. For `review`, a small fixed set of cases is enough: `rb-maui-3181`, `rb-katana-openapi-client-309` and `playbook-777`, one run each against `main` and the branch. Review the tables, confirm the `with_skill` runs meet the expected findings or handlings, and confirm every fixture check passes. Investigate and fix failures, then rerun the affected suite before opening the pull request. A change that skips a suite says so in the pull request description. The `atlassian`, `audit`, `commit`, `debug`, `delegation`, `engineering-standards`, `fix`, `handoff`, `install-agents`, `pr`, `pr-comments`, `research` and `writing-style` skills do not have eval suites yet.
 
-Every eval run calls a model and costs money. The `.github/workflows/evals.yml` workflow is disabled in GitHub, so no pull request runs it. It stays in the repository for manual `workflow_dispatch` runs if you enable it again. It reads the Claude Code federation secrets (`ANTHROPIC_FEDERATION_RULE_ID`, `ANTHROPIC_ORGANIZATION_ID`, `ANTHROPIC_SERVICE_ACCOUNT_ID`, `ANTHROPIC_WORKSPACE_ID`) and the Codex `OPENAI_API_KEY`. Include the local results for both providers in the pull request description. In Codex runs, the runner copies the repository's skills into the isolated case workspace for the `with_skill` configuration. The `baseline` configuration does not receive those copied skills.
+Every eval run calls a model and costs money. Include the local results for both providers in the pull request description. In Codex runs, the runner copies the repository's skills into the isolated case workspace for the `with_skill` configuration. The `baseline` configuration does not receive those copied skills.
 
 A case is a JSON file under `.github/evals/<skill>/cases/` with `id`, `repo`, `ref`, `commit`, `prompt` and `expected` findings. Each expected finding has an `id`, a `severity` (`blocking` or `minor`) and a `text`.
 
@@ -68,14 +69,20 @@ The `plan` and `implement` evals work on a small fixture project in `.github/eva
 
 ## Models and effort
 
-A user-facing skill pins `model` and `effort` in its frontmatter, sized to its work, except research: it is user-facing but pins nothing, because the plan and implement skills load it. Claude Code applies `model` only when a user runs the skill by name, and applies `effort` until the end of the turn. Codex ignores both. Skills that other skills load (delegation, writing-style, engineering-standards, research) pin nothing, because a pin would change the caller's turn.
+A user-facing skill pins `model` and `effort` in its frontmatter, sized to its work, except research and atlassian: they are user-facing but pin nothing, because other skills load them. Claude Code applies `model` only when a user runs the skill by name, and applies `effort` until the end of the turn. Codex ignores both. Skills that other skills load (delegation, writing-style, engineering-standards, research) pin nothing, because a pin would change the caller's turn.
 
 | Skill | Model | Effort | Why |
 |---|---|---|---|
 | plan | opus | high | Design with many trade-offs and no open decisions left. |
 | implement | sonnet | high | Writes and verifies code. |
 | review | sonnet | high | Checked findings on a diff. |
-| commit | haiku | high | Turns a diff or git facts into short text. |
+| audit | opus | high | Judges a whole repository in one pass. |
+| debug | sonnet | high | Traces a cause across files before any fix. |
+| fix | sonnet | medium | One small, well-understood change with a test. |
+| pr-comments | sonnet | medium | Decides fix or reply, one comment at a time. |
+| handoff | haiku | high | Turns git facts and the session into a short document. |
+| install-agents | haiku | low | Runs one script and reports its output. |
+| commit | haiku | high | Turns a diff into a short message. |
 | pr | sonnet | high | Opens a PR, and finishes it: reviews, fixes and merges. PR flows through `gh` failed on haiku. |
 
 Change a pin only with evidence. For plan, implement and review, compare configurations with the eval runner's `--model` flag before and after. The commit and pr skills have no eval suite, so change their pins only after a recorded failure in real use.

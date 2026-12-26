@@ -27,18 +27,26 @@ const UPDATE_TEXT = "# new shipped line\n";
 const STALE_AGENT = "explorer.toml";
 const CHANGED_AGENT = "critic.toml";
 
+const POWERSHELL_ARGS = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"];
 const SHELLS = [
   { label: "install.sh", command: "sh", script: "install.sh", force: "--force", flagArgs: [] },
   {
-    label: "install.ps1",
+    label: "install.ps1 on PowerShell 7",
     command: "pwsh",
     script: "install.ps1",
     force: "-Force",
-    flagArgs: ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"],
+    flagArgs: POWERSHELL_ARGS,
+  },
+  {
+    label: "install.ps1 on Windows PowerShell 5.1",
+    command: "powershell",
+    script: "install.ps1",
+    force: "-Force",
+    flagArgs: POWERSHELL_ARGS,
   },
 ];
 
-// Both sh and pwsh accept -c, so one probe tells whether the shell can run here.
+// sh and both PowerShell versions accept -c, so one probe tells whether the shell can run here.
 function hasCommand(command) {
   return spawnSync(command, ["-c", "exit 0"], { stdio: "ignore" }).status === EXIT_OK;
 }
