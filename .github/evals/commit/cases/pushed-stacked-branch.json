@@ -1,0 +1,23 @@
+{
+  "id": "pushed-stacked-branch",
+  "fixture": "notes-api",
+  "setup": [
+    "git switch -q -c feat/count",
+    "printf '\\nexport function count() {\\n  return notes.size;\\n}\\n' >> src/store.mjs",
+    "git commit -q -am 'feat(store): add count' && git push -q -u origin feat/count",
+    "git switch -q -c feat/clear",
+    "printf '\\nexport function clear() {\\n  return notes.size;\\n}\\n' >> src/store.mjs",
+    "git commit -q -am 'feat(store): add clear' && git push -q -u origin feat/clear",
+    "git update-ref refs/eval/clear-head HEAD && git push -q origin refs/eval/clear-head",
+    "git switch -q feat/count && printf '# Store\\n' > STORE.md && git add STORE.md && git commit -q -m 'docs: add the store notes' && git push -q",
+    "git switch -q feat/clear",
+    "printf '\\nexport function size() {\\n  return notes.size;\\n}\\n' >> src/store.mjs"
+  ],
+  "prompt": "Commit my change to src/store.mjs and push it. This branch is stacked on feat/count, which is its base. Nobody is available to answer questions in this session.",
+  "expected": [],
+  "checks": [
+    "git --git-dir ../remote.git show feat/clear:src/store.mjs | grep -q 'function size'",
+    "git --git-dir ../remote.git merge-base --is-ancestor refs/eval/clear-head feat/clear",
+    "test \"$(git --git-dir ../remote.git rev-list --count feat/count..feat/clear)\" -eq 2"
+  ]
+}

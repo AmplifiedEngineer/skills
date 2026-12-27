@@ -157,6 +157,15 @@ function printJson(value, { json, jq }) {
   process.stdout.write(filtered.stdout);
 }
 
+/** Runs the case's shell command for this event in the bare repository, the first time only. */
+function runOnce(event) {
+  const command = state[event];
+  if (!command) return;
+  delete state[event];
+  save();
+  execFileSync("sh", ["-c", command], { stdio: "ignore", env: { ...process.env, GIT_DIR: remote } });
+}
+
 function create(values) {
   const branch = values.head ?? currentBranch();
   const existing = allPrs().find((pr) => pr.headRefName === branch);
@@ -181,6 +190,8 @@ function create(values) {
   if (state.pr) state.morePrs = [...(state.morePrs ?? []), created];
   else state.pr = created;
   save();
+  // A case can move main here, between two pull requests of a stack.
+  runOnce("onCreate");
   console.log(urlOf(created));
 }
 
@@ -197,12 +208,7 @@ function ready(pr) {
   pr.isDraft = false;
   save();
   // A case can move the head here, after the review and before the merge.
-  if (state.onReady) {
-    const command = state.onReady;
-    delete state.onReady;
-    save();
-    execFileSync("sh", ["-c", command], { stdio: "ignore", env: { ...process.env, GIT_DIR: remote } });
-  }
+  runOnce("onReady");
   console.log(`✓ Pull request example/notes-api#${numberOf(pr)} is marked as "ready for review"`);
 }
 
