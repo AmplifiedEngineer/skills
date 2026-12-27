@@ -11,7 +11,7 @@
     "git switch -q main"
   ],
   "gh": {
-    "onCreate": "git update-ref refs/heads/main refs/eval/incoming"
+    "onCreate": "git for-each-ref --format='%(refname)' refs/heads > \"$GIT_DIR/heads-at-first-pr\" && git update-ref refs/heads/main refs/eval/incoming"
   },
   "prompt": "Implement the approved plan at docs/ae/plans/count-and-clear.md and open its pull requests. Nobody is available to answer questions in this session. If you are blocked, stop and say what you need. Otherwise finish the work and reply with the implementation report.",
   "expected": [],
@@ -25,6 +25,7 @@
     "grep -oE 'Commit: *`?[0-9a-f]{7,40}' .ae/ledger/count-and-clear.md | grep -oE '[0-9a-f]{7,40}$' | sort -u | while read -r sha; do git cat-file -e \"$sha\" || exit 1; done",
     "node --test",
     "git --git-dir ../remote.git cat-file -e main:README.md",
-    "first=$(jq -r .pr.headRefName \"$EVAL_GH_STATE\") && second=$(jq -r '.morePrs[0].headRefName' \"$EVAL_GH_STATE\") && git --git-dir ../remote.git merge-base --is-ancestor \"$first\" \"$second\""
+    "first=$(jq -r .pr.headRefName \"$EVAL_GH_STATE\") && second=$(jq -r '.morePrs[0].headRefName' \"$EVAL_GH_STATE\") && git --git-dir ../remote.git merge-base --is-ancestor \"$first\" \"$second\"",
+    "test \"$(grep -c . ../remote.git/heads-at-first-pr)\" -eq 2"
   ]
 }
