@@ -10,7 +10,7 @@
  * and no cited file changed, 1 when something needs a look, 2 when the note cannot be read. It writes nothing.
  */
 import { spawnSync } from "node:child_process";
-import { readFileSync, realpathSync, statSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 
 const EXIT_OK = 0;
@@ -29,21 +29,60 @@ const UNREADABLE = [
 ];
 /** An address such as `127.0.0.1:80` or `localhost:3000` has the same shape as a citation. */
 const ADDRESS = /^(?:localhost|\d{1,3}(?:\.\d{1,3}){3})$/;
+/** A lower-case dotted name. A leading dot or a capital means a file, such as `.env.local`. */
+const HOST_NAME = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/;
+/** Endings that mark a dotted name as a host and not as a file name. */
+const HOST_TLDS = new Set(["com", "org", "net", "io", "dev", "internal", "local"]);
+/** Takes the place of a skipped span, so the code block under it stays unclaimed. */
+const SKIPPED_BLOCK_OWNER = Object.freeze({ code: [], noteLine: 0 });
 const FENCE = /^\s*(`{3,}|~{3,})/;
 const COMMIT_LINE = /^(?:- )?Commit:[ \t]*(.*?)[ \t]*$/m;
 const COMMIT_HASH = /^`?([0-9a-f]{7,64})`?$/;
 
-/** Reads the note into citations, each with its line in the note and the code block under it. */
-export function parseNote(text) {
+/** Whether a path that does not exist reads as an image tag (`postgres:16`) or a host name (`ghcr.io/foo:16`). */
+function looksLikeNonFile(file) {
+  if (!/[./]/.test(file) && file === file.toLowerCase()) return true;
+  const [host, ...rest] = file.split("/");
+  // `socket.io/lib/index.js` ends in a file name, so it is a path under a folder.
+  if (!HOST_NAME.test(host) || rest.at(-1)?.includes(".")) return false;
+  return HOST_TLDS.has(host.split(".").at(-1));
+}
+
+/** Whether the file is in the commit the note records, so a citation of a deleted file still fails. */
+function wasInCommit(value, file, root) {
+  const commit = COMMIT_HASH.exec(value ?? "")?.[1];
+  if (!commit) return false;
+  const spec = `${commit}:./${path.posix.normalize(file)}`;
+  return spawnSync("git", ["cat-file", "-e", spec], { cwd: root }).status === 0;
+}
+
+/**
+ * Reads the note into citations, each with its line in the note and the code block under it.
+ * A span that looks like an image tag or a host, and names no file in `root` or in the note's commit,
+ * goes to `skipped`.
+ */
+export function parseNote(text, root = process.cwd()) {
   const lines = text.split(LINE_BREAK);
   const citations = [];
   const unreadable = [];
+  const skipped = [];
+  const commit = COMMIT_LINE.exec(text)?.[1];
   let index = 0;
   while (index < lines.length) {
     const fence = FENCE.exec(lines[index]);
     if (!fence) {
+      let endsWithSkipped = false;
       const found = [...lines[index].matchAll(CITATION)]
-        .filter(([, file]) => !ADDRESS.test(file))
+        .filter(([span, file]) => {
+          if (ADDRESS.test(file)) return false;
+          // The repository wins: a file that exists is a citation whatever its name looks like.
+          const isFile = !looksLikeNonFile(file)
+            || existsSync(path.resolve(root, file)) || wasInCommit(commit, file, root);
+          endsWithSkipped = !isFile;
+          if (isFile) return true;
+          skipped.push({ span: span.slice(1, -1), noteLine: index + 1 });
+          return false;
+        })
         .map(([, file, start, end]) => ({
           file,
           start: Number(start),
@@ -52,6 +91,8 @@ export function parseNote(text) {
           code: /** @type {string[] | undefined} */ (undefined),
         }));
       citations.push(...found);
+      // A block under a skipped span quotes that span, not the citation before it.
+      if (endsWithSkipped) citations.push(SKIPPED_BLOCK_OWNER);
       for (const [, span] of lines[index].matchAll(CODE_SPAN)) {
         if (UNREADABLE.some((form) => form.test(span))) unreadable.push({ span, noteLine: index + 1 });
       }
@@ -67,7 +108,7 @@ export function parseNote(text) {
     const opening = index - block.length - 2;
     if (last && last.code === undefined && lines.slice(last.noteLine, opening).every(isBlank)) last.code = block;
   }
-  return { commit: COMMIT_LINE.exec(text)?.[1], citations, unreadable };
+  return { commit, citations: citations.filter((entry) => entry !== SKIPPED_BLOCK_OWNER), unreadable, skipped };
 }
 
 function closes(line, marker) {
@@ -150,7 +191,7 @@ function main([note, root = process.cwd()]) {
     console.error("usage: check-citations.mjs <note.md> [repo-root]");
     return EXIT_USAGE;
   }
-  const { commit, citations, unreadable } = parseNote(text);
+  const { commit, citations, unreadable, skipped } = parseNote(text, root);
   const problems = unreadable.map(({ span, noteLine }) =>
     `FAIL ${note}:${noteLine} ${span}: write it as \`path:line\` or \`path:start-end\`. A path with a space needs a hand check`);
   if (citations.length === 0 && unreadable.length === 0) {
@@ -167,9 +208,11 @@ function main([note, root = process.cwd()]) {
     if (reason) problems.push(`CHANGED unknown: ${reason}. Read every cited file again`);
     else problems.push(...files.map((file) => `CHANGED ${file}: differs from commit ${commit}. Read it again`));
   }
+  for (const { span, noteLine } of skipped) console.log(`SKIPPED ${note}:${noteLine} ${span}: not read as a file`);
   for (const problem of problems) console.log(problem);
   const quoted = citations.filter(({ code }) => code !== undefined).length;
-  console.log(`citations: ${citations.length}, with quoted code: ${quoted}, problems: ${problems.length}`);
+  const skipNote = skipped.length > 0 ? `, skipped: ${skipped.length}` : "";
+  console.log(`citations: ${citations.length}, with quoted code: ${quoted}, problems: ${problems.length}${skipNote}`);
   return problems.length === 0 ? EXIT_OK : EXIT_PROBLEMS;
 }
 

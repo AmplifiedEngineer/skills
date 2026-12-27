@@ -37,6 +37,8 @@ Run `node <skill-folder>/scripts/check-citations.mjs .ae/research/<topic>.md` fr
 - `CHANGED`: the file differs from the commit in the note.
 - `EMPTY`: the note has no citation the script can read, so nothing was checked. Add the evidence. When the answer is that something does not exist, cite the closest code you found, or say that no code applies.
 
+The script skips a span that looks like an image tag or a host and names no file, now or in the commit of the note. An image tag is a lower-case name with no dot and no slash (`postgres:16`). A host is a lower-case dotted name such as `api.github.com:443`. The script prints one `SKIPPED` line for each. Confirm that none of them was meant as a file.
+
 Write each citation as `src/app.js:12` or `src/app.js:12-15`, one per pair of backticks. The script reports other forms, such as a column or a list of lines, as `FAIL`. Check a path that holds a space by hand.
 
 After you corrected a note, set `Commit:` and `Date:` to now, and run the check again until it exits 0. A file with uncommitted changes stays `CHANGED` until they are committed, which is fine once you have read it.
