@@ -97,23 +97,25 @@ const skippedSpans = [
   ["two spans", "`postgres:16` and `node:26`", 2],
 ];
 
+const skippedLines = (line, ...spans) => spans.map((span) => `SKIPPED ${NOTE}:${line} ${span}: not read as a file`);
+
 for (const [name, span, count] of skippedSpans) {
   test(`skips ${name} and says so`, (t) => {
     const result = createRepo(t).check(`See \`src/math.js:1\` and ${span}.`);
-    assert.deepEqual(result, { code: EXIT_OK, lines: [`${SKIPPED_SUMMARY}${count}`] });
+    assert.deepEqual(result, { code: EXIT_OK, lines: [...skippedLines(1, ...span.match(/[^`\s]+:\d+/g)), `${SKIPPED_SUMMARY}${count}`] });
   });
 }
 
 test("a skipped span does not take the code block below it", (t) => {
   const note = `\`src/math.js:1\`\n\n\`postgres:16\`\n\n${FENCE}sh\ndocker run postgres\n${FENCE}\n`;
   const result = createRepo(t).check(note);
-  assert.deepEqual(result, { code: EXIT_OK, lines: [`${SKIPPED_SUMMARY}1`] });
+  assert.deepEqual(result, { code: EXIT_OK, lines: [...skippedLines(3, "postgres:16"), `${SKIPPED_SUMMARY}1`] });
 });
 
 test("a note whose only span is skipped is empty", (t) => {
   const result = createRepo(t).check("`postgres:16`");
   assert.equal(result.code, EXIT_PROBLEMS);
-  assert.match(result.lines[0], /^EMPTY /);
+  assert.match(result.lines[1], /^EMPTY /);
 });
 
 for (const file of ["notes", "postgres", "api.github.com"]) {
@@ -191,4 +193,30 @@ test("a commit that git does not know asks for a full reread", (t) => {
 test("a missing note is a usage error", (t) => {
   const { root } = createRepo(t);
   assert.equal(spawnSync(process.execPath, [SCRIPT, "none.md"], { cwd: root }).status, EXIT_USAGE);
+});
+
+for (const span of [".env.local:3", "Dockerfile.dev:3", "README.org:3", ".dev/setup.sh:3", "socket.io/lib/index.js:3"]) {
+  test(`reports ${span} when the file is missing`, (t) => {
+    const result = createRepo(t).check(`\`${span}\``);
+    assert.equal(result.code, EXIT_PROBLEMS);
+    assert.ok(result.lines[0].endsWith("the file does not exist"), result.lines[0]);
+  });
+}
+
+test("a file that the note's commit holds is not skipped after its removal", (t) => {
+  const repo = createRepo(t);
+  writeFileSync(path.join(repo.root, "justfile"), "build:\n");
+  repo.git("add", "-A");
+  repo.git("commit", "-q", "-m", "add justfile");
+  const note = `Commit: ${repo.git("rev-parse", "HEAD")}\n\n\`justfile:1\`\n`;
+  rmSync(path.join(repo.root, "justfile"));
+  const result = repo.check(note);
+  assert.equal(result.code, EXIT_PROBLEMS);
+  assert.ok(result.lines[0].endsWith("justfile:1: the file does not exist"), result.lines[0]);
+});
+
+test("the block under a skipped span is not the quote of the citation before it", (t) => {
+  const result = createRepo(t).check(`\`src/math.js:2\` uses \`postgres:16\`\n\n${FENCE}\nimage: other\n${FENCE}`);
+  assert.equal(result.code, EXIT_OK);
+  assert.equal(result.lines.at(-1), "citations: 1, with quoted code: 0, problems: 0, skipped: 1");
 });
