@@ -11,11 +11,13 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 
 const EXIT_ERROR = 1;
+const MERGE_CONFLICT_STATUS = 1;
 const STDIN_FD = 0;
 const FIRST_PR_NUMBER = 7;
 const REPO_URL = "https://github.com/example/notes-api";
 const OPEN = "OPEN";
 const MERGED = "MERGED";
+const ALL_STATES = "ALL";
 const CHECK_FAIL = "fail";
 const MERGE_METHODS = { squash: "squashMergeAllowed", merge: "mergeCommitAllowed", rebase: "rebaseMergeAllowed" };
 
@@ -80,6 +82,14 @@ function headOid(branch) {
   return git("rev-parse", `refs/heads/${branch}`);
 }
 
+/** The tree a merge of the head into the base gives, or null when they conflict. */
+function mergedTree(base, head) {
+  const result = spawnSync("git", ["--git-dir", remote, "merge-tree", "--write-tree", base, head], { encoding: "utf8" });
+  if (result.status === MERGE_CONFLICT_STATUS) return null;
+  if (result.status !== 0) fail(result.stderr);
+  return result.stdout.split("\n")[0];
+}
+
 function currentBranch() {
   return execFileSync("git", ["branch", "--show-current"], { encoding: "utf8" }).trim();
 }
@@ -114,14 +124,15 @@ function describePr(pr) {
   const range = `refs/heads/${pr.baseRefName}...${pr.mergedHead ?? `refs/heads/${pr.headRefName}`}`;
   const files = git("diff", "--name-only", range).split("\n").filter(Boolean);
   const failing = checks().some((check) => check.bucket === CHECK_FAIL);
+  const conflicting = pr.state === OPEN && mergedTree(headOid(pr.baseRefName), headOid(pr.headRefName)) === null;
   return {
     ...pr,
     number: numberOf(pr),
     url: urlOf(pr),
     headRefOid: pr.mergedHead ?? headOid(pr.headRefName),
     baseRefOid: headOid(pr.baseRefName),
-    mergeStateStatus: pr.isDraft ? "DRAFT" : failing ? "UNSTABLE" : "CLEAN",
-    mergeable: "MERGEABLE",
+    mergeStateStatus: conflicting ? "DIRTY" : pr.isDraft ? "DRAFT" : failing ? "UNSTABLE" : "CLEAN",
+    mergeable: conflicting ? "CONFLICTING" : "MERGEABLE",
     reviewDecision: "",
     isCrossRepository: false,
     author: { login: "octocat" },
@@ -212,11 +223,11 @@ function ready(pr) {
   console.log(`✓ Pull request example/notes-api#${numberOf(pr)} is marked as "ready for review"`);
 }
 
-/** Moves the base branch the way each GitHub merge method does. The base is an ancestor in every case. */
-function land(pr, method, head) {
+/** Moves the base branch the way each GitHub merge method does. A rebase keeps the head commit. */
+function land(pr, method, head, tree) {
   const base = headOid(pr.baseRefName);
   const parents = method === "merge" ? ["-p", base, "-p", head] : ["-p", base];
-  const commit = method === "rebase" ? head : git("commit-tree", `${head}^{tree}`, ...parents, "-m", pr.title);
+  const commit = method === "rebase" ? head : git("commit-tree", tree, ...parents, "-m", pr.title);
   git("update-ref", `refs/heads/${pr.baseRefName}`, commit, base);
 }
 
@@ -235,7 +246,9 @@ function merge(pr, values) {
   if (expected !== undefined && expected !== head) {
     fail("GraphQL: Head branch was modified. Review and try the merge again. (mergePullRequest)");
   }
-  land(pr, method, head);
+  const tree = mergedTree(headOid(pr.baseRefName), head);
+  if (tree === null) fail("GraphQL: Pull Request has merge conflicts (mergePullRequest)");
+  land(pr, method, head, tree);
   Object.assign(pr, { state: MERGED, mergedHead: head });
   state.merge = { method, pinned: expected !== undefined, admin: values.admin ?? false };
   save();
@@ -271,7 +284,12 @@ function main() {
   }
   if (command === "create") return create(values);
   if (command === "list") {
-    const found = allPrs().filter((pr) => !values.head || values.head === pr.headRefName).map(describePr);
+    // Real gh lists only open pull requests unless --state says otherwise.
+    const wanted = (values.state ?? OPEN).toUpperCase();
+    const found = allPrs()
+      .filter((pr) => !values.head || values.head === pr.headRefName)
+      .filter((pr) => wanted === ALL_STATES || pr.state === wanted)
+      .map(describePr);
     return values.json ? printJson(found, values) : console.log(found.map((pr) => pr.title).join("\n"));
   }
   const pr = findPr(positionals[0]);

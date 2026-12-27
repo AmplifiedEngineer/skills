@@ -118,6 +118,21 @@ describe("stand-in gh", () => {
     assert.match(box.gh("pr", "create", "--title", "x", "--body", "x").stderr, /already exists/);
   });
 
+  test("pr list shows only open pull requests unless --state says otherwise", (t) => {
+    const box = readyBox(t, { pr: { ...PR, state: "MERGED" } });
+    const list = (...flags) => box.gh("pr", "list", "--head", BRANCH, ...flags, "--json", "number").stdout.trim();
+    assert.equal(list(), "[]");
+    assert.equal(list("--state", "all"), '[{"number":7}]');
+  });
+
+  test("a pull request that conflicts with its base is DIRTY and is refused", (t) => {
+    const box = readyBox(t, {}, [
+      "git switch -q main && echo '// other' >> src/store.mjs && git commit -q -am 'feat: other' && git push -q origin main",
+    ]);
+    assert.equal(box.gh("pr", "view", "7", "--json", "mergeStateStatus", "-q", ".mergeStateStatus").stdout.trim(), "DIRTY");
+    assert.match(box.gh("pr", "merge", "7", "--squash").stderr, /merge conflicts/);
+  });
+
   test("onCreate runs once, after the first pull request opens", (t) => {
     const move = `git update-ref refs/heads/main refs/eval/incoming && echo x >> "$GIT_DIR/runs"`;
     const box = createBox(t, { setup: [...PUSH_BRANCH, ...NEW_HEAD], gh: { onCreate: move } });
