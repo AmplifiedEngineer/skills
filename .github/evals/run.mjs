@@ -38,9 +38,9 @@ const PLUGIN_DIR = join(REPO_ROOT, "plugins/ae");
 const EVALS_DIR = join(REPO_ROOT, ".github/evals");
 const PLUGIN_NAME = "ae";
 const FIXTURES_DIR = join(EVALS_DIR, "fixtures");
-const HANDLING_SKILLS = new Set(["plan", "implement", "commit", "pr"]);
+const HANDLING_SKILLS = new Set(["plan", "implement", "commit", "pr", "debug", "handoff"]);
 /** Suites whose cases all run in a git repository with a local remote and a stand-in gh. */
-const GIT_SKILLS = new Set(["commit", "pr"]);
+const GIT_SKILLS = new Set(["commit", "pr", "debug", "handoff"]);
 
 /** A case in another suite asks for the repository with `"git": true`. */
 function usesGit(skill, testCase) {

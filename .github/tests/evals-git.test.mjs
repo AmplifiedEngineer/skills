@@ -8,7 +8,7 @@ import { describe, test } from "node:test";
 import { gitEnv, prepareGit } from "../evals/git-fixture.mjs";
 
 const EVALS_DIR = path.resolve(import.meta.dirname, "../evals");
-const SUITES = ["commit", "pr", "implement", "plan"];
+const SUITES = ["commit", "pr", "implement", "plan", "debug", "handoff"];
 const SANDBOX_PREFIX = "ae-evals-git-";
 const BRANCH = "feat/count";
 const PR = {

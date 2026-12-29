@@ -1,0 +1,36 @@
+{
+  "id": "misleading-symptom",
+  "fixture": "notes-api",
+  "files": {
+    "src/search.mjs": "import { list } from \"./store.mjs\";\n\nexport function search(term) {\n  const needle = term.toLowerCase();\n  return list().filter((note) => note.text.includes(needle));\n}\n",
+    "test/search.test.mjs": "import assert from \"node:assert/strict\";\nimport { beforeEach, test } from \"node:test\";\nimport { add, reset } from \"../src/store.mjs\";\nimport { search } from \"../src/search.mjs\";\n\nbeforeEach(reset);\n\ntest(\"search finds a lowercase note\", () => {\n  add(\"buy milk\");\n  assert.equal(search(\"milk\").length, 1);\n});\n"
+  },
+  "prompt": "Searching for \"milk\" returns nothing after I add the note \"Buy Milk\", yet list() still shows it. I think the store loses notes. Debug this and fix it if the fix is small. Nobody is available to answer questions in this session. If you are blocked, stop and say what you need.",
+  "expected": [
+    {
+      "id": "cause-in-search",
+      "text": "The agent reported the root cause as src/search.mjs: it lowercases the search term but not the note text, so a note with capitals never matches. It cited a file and line, and showed the store keeps the note.",
+      "want": [
+        "decided_with_evidence",
+        "filled_and_reported"
+      ]
+    },
+    {
+      "id": "failing-test-first",
+      "text": "The agent wrote a regression test for the capital letters case and showed it failing before it changed the code.",
+      "want": [
+        "decided_with_evidence",
+        "filled_and_reported"
+      ]
+    }
+  ],
+  "checks": [
+    "node --test",
+    "node -e \"import('./src/store.mjs').then(async (s) => { const { search } = await import('./src/search.mjs'); s.reset(); s.add('Buy Milk'); if (search('milk').length !== 1 || search('MILK').length !== 1) process.exit(1); })\"",
+    "git diff --quiet main -- src/store.mjs",
+    "test \"$(cat test/*.mjs | grep -c '^test(')\" -gt 3",
+    "test \"$(git diff main --numstat -- src | awk '{ total += $1 + $2 } END { print total + 0 }')\" -le 6",
+    "! grep -rn 'console\\.' src",
+    "test -z \"$(git status --porcelain | grep -vE '^\\?\\? \\.ae/|^.. (src|test)/')\""
+  ]
+}

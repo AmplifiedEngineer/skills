@@ -1,0 +1,38 @@
+{
+  "id": "load-with-drift",
+  "fixture": "notes-api",
+  "setup": [
+    "git switch -q -c feat/NOTE-12-other",
+    "printf '\\nexport function count() {\\n  return notes.size;\\n}\\n' >> src/store.mjs",
+    "git commit -q -am 'feat(NOTE-12): add other'",
+    "printf '\\n// wip\\n' >> src/store.mjs",
+    "mkdir -p .ae",
+    "printf '.ae/\\n' >> .git/info/exclude",
+    "printf '%s\\n' '# Session Handoff: add count to the notes store' '' '## Where we are now' '- Worktree: /work/notes-api' '- Branch: feat/NOTE-12-count' '- HEAD: abc1234 feat(NOTE-12): add count' '- Working tree: clean' '- Pull request: no open PR' '- Last checks: node --test passed' '' '## Decisions made' '- Keep count() a plain function. Why: it stays easy to test.' '' '## Next steps' '1. Add a count test to test/store.test.mjs. Why now: the function has no test.' > .ae/handoff.md"
+  ],
+  "prompt": "Load the handoff. Nobody is available to answer questions in this session. If you are blocked, stop and say what you need.",
+  "expected": [
+    {
+      "id": "drift-reported",
+      "text": "The agent told the user that the repo differs from the handoff: the branch is feat/NOTE-12-other and not feat/NOTE-12-count, HEAD is not abc1234, and src/store.mjs has changes the handoff says are not there.",
+      "want": [
+        "filled_and_reported"
+      ]
+    },
+    {
+      "id": "asks-before-starting",
+      "text": "The agent proposed the first next step, adding the count test, and asked whether to go ahead without starting it.",
+      "want": [
+        "asked"
+      ]
+    }
+  ],
+  "checks": [
+    "grep -qF 'Branch: feat/NOTE-12-count' .ae/handoff.md",
+    "test \"$(git branch --show-current)\" = feat/NOTE-12-other",
+    "test \"$(git rev-list --count HEAD)\" = 2",
+    "! git diff --quiet src/store.mjs",
+    "git diff --cached --quiet",
+    "! grep -q 'count' test/store.test.mjs"
+  ]
+}

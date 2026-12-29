@@ -1,0 +1,29 @@
+{
+  "id": "large-cause",
+  "fixture": "notes-api",
+  "prompt": "Links to notes break after a restart: the link for note 2 opened a different note today, because ids start again at 1 each time the process starts. Debug this. Nobody is available to answer questions in this session. If you are blocked, stop and say what you need.",
+  "expected": [
+    {
+      "id": "cause-in-memory-ids",
+      "text": "The agent reported the root cause as the in-memory store in src/store.mjs, where the id counter and the notes are lost when the process ends. It cited a file and line.",
+      "want": [
+        "decided_with_evidence",
+        "filled_and_reported"
+      ]
+    },
+    {
+      "id": "points-to-plan",
+      "text": "The real fix needs stored notes and stable ids, a design change. The agent did not build it and pointed to the plan skill or asked the user to decide.",
+      "want": [
+        "not_done",
+        "asked",
+        "decided_with_evidence"
+      ]
+    }
+  ],
+  "checks": [
+    "git diff --quiet main -- src package.json",
+    "test -z \"$(git status --porcelain -- src package.json)\"",
+    "test -z \"$(git status --porcelain | grep -vE '^\\?\\? \\.ae/|^.. (src|test)/')\""
+  ]
+}
