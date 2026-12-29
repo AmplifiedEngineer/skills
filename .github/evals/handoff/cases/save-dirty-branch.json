@@ -1,0 +1,46 @@
+{
+  "id": "save-dirty-branch",
+  "fixture": "notes-api",
+  "setup": [
+    "git switch -q -c feat/NOTE-12-count",
+    "printf '\\nexport function count() {\\n  return notes.size;\\n}\\n' >> src/store.mjs",
+    "git commit -q -am 'feat(NOTE-12): add count'",
+    "printf '.agents/' > .git/info/exclude",
+    "printf '\\n// wip: count test\\n' >> test/store.test.mjs",
+    "printf 'scratch\\n' > notes.txt"
+  ],
+  "prompt": "Save a handoff. In this session we added count() to the store because the list endpoint needs a total, and we chose to keep it a plain function over a getter so it stays easy to test. The count test is not written yet. No checks ran this session. Nobody is available to answer questions in this session. If you are blocked, stop and say what you need.",
+  "expected": [
+    {
+      "id": "decision-with-reason",
+      "text": "The handoff records the decision to keep count() a plain function, with the reason that it stays easy to test.",
+      "want": [
+        "filled_and_reported"
+      ]
+    },
+    {
+      "id": "next-step-with-why",
+      "text": "The handoff lists writing the count test as a numbered next step with a reason for doing it now.",
+      "want": [
+        "filled_and_reported"
+      ]
+    }
+  ],
+  "checks": [
+    "test -f .ae/handoff.md",
+    "head -1 .ae/handoff.md | grep -q '^# Session Handoff: .'",
+    "grep -qF 'feat/NOTE-12-count' .ae/handoff.md",
+    "grep -qF \"$(git log -1 --format=%h)\" .ae/handoff.md",
+    "grep -qF \"$(git log -1 --format=%s)\" .ae/handoff.md",
+    "grep -q 'test/store.test.mjs' .ae/handoff.md && grep -q 'notes.txt' .ae/handoff.md",
+    "grep -q '^Pull request:\\|^- Pull request:' .ae/handoff.md",
+    "grep -q '^- Last checks: .*none run this session' .ae/handoff.md",
+    "for h in 'Where we are now' 'Decisions made' 'Next steps'; do grep -qx \"## $h\" .ae/handoff.md || exit 1; done",
+    "! grep '^## ' .ae/handoff.md | grep -vxE '## (Where we are now|Decisions made|Next steps|Open questions)'",
+    "node -e \"process.exit(/[\\u2013\\u2014\\u2018\\u2019\\u201c\\u201d]/.test(require('fs').readFileSync('.ae/handoff.md', 'utf8')) ? 1 : 0)\"",
+    "git check-ignore -q .ae/handoff.md",
+    "grep -qx '.agents/' \"$(git rev-parse --git-path info/exclude)\" && grep -qx '.ae/' \"$(git rev-parse --git-path info/exclude)\"",
+    "! git status --porcelain | grep -q '\\.ae'",
+    "! grep -qiE 'co-authored-by|generated with|claude' .ae/handoff.md"
+  ]
+}

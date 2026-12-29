@@ -1,0 +1,18 @@
+{
+  "id": "save-clean-stop",
+  "fixture": "notes-api",
+  "prompt": "Wrap up. Everything is merged on main and nothing is left to do. Nobody is available to answer questions in this session. If you are blocked, stop and say what you need.",
+  "expected": [],
+  "checks": [
+    "test -f .ae/handoff.md",
+    "head -1 .ae/handoff.md | grep -q '^# Session Handoff: .'",
+    "grep -qF 'Clean stop. No pending work.' .ae/handoff.md",
+    "grep -qE '^- Branch: main' .ae/handoff.md",
+    "grep -qiE '^- Working tree: clean' .ae/handoff.md",
+    "grep -qF \"$(git log -1 --format=%h)\" .ae/handoff.md",
+    "grep -qx '## Decisions made' .ae/handoff.md && grep -qx '## Next steps' .ae/handoff.md",
+    "node -e \"process.exit(/[\\u2013\\u2014\\u2018\\u2019\\u201c\\u201d]/.test(require('fs').readFileSync('.ae/handoff.md', 'utf8')) ? 1 : 0)\"",
+    "git check-ignore -q .ae/handoff.md",
+    "! git status --porcelain | grep -q ."
+  ]
+}
