@@ -146,6 +146,28 @@ const VERSION_MISMATCH_ROOT = `${VERSION_MISMATCH} ${ROOT_PLUGIN}`;
 const NAME_MISMATCH_CLAUDE_MARKET = `${NAME_MISMATCH} ${CLAUDE_MARKET}`;
 const README_MISSING_INSTALL = `${README_MISSING} ae@${MARKETPLACE_NAME}`;
 
+const CHECK_TYPOGRAPHY = 18;
+const FORBIDDEN_CHARACTER_REASON =
+  "dash or curly quote, use a comma, colon, parentheses or a straight quote";
+const TYPOGRAPHY_ROWS = [
+  [146, "em dash", "\u2014", "notes/x.md"],
+  [147, "en dash", "\u2013", "notes/x.mjs"],
+  [148, "left single quote", "\u2018", "notes/x.yml"],
+  [149, "right single quote", "\u2019", "notes/x.sh"],
+  [150, "left double quote", "\u201C", "notes/x.toml"],
+  [151, "right double quote", "\u201D", "notes/x.ps1"],
+];
+const UNSCANNED_NOTE = "notes/x.txt";
+const SECOND_LINE_NOTE = "notes/second.md";
+// Editing an agent Markdown file also leaves its generated TOML file stale.
+const LINKED_FILES_WITH_BROKEN_LINK = [
+  [153, README, []],
+  [154, AGENTS, []],
+  [155, CLAUDE_AGENT_EXPLORER, [fail(12, CODEX_AGENT_EXPLORER, CODEX_AGENT_STALE)]],
+];
+const MISSING_LINK_TEXT = "[x](references/missing.md)";
+const MISSING_LINK_TARGET = "references/missing.md";
+
 const EXIT_CLEAN = 0;
 const EXIT_FAILED = 1;
 
@@ -162,6 +184,7 @@ const EXPECTED_CASE_IDS = [
   143,
   144,
   145,
+  146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156,
 ];
 
 const registeredIds = [];
@@ -469,6 +492,7 @@ const removeRows = [
       fail(3, PLAN_SKILL, `${BROKEN_LINK} ${STORAGE_LINK_TARGET}`),
       fail(3, PLAN_DOC, `${BROKEN_LINK} ../${STORAGE_LINK_TARGET}`),
       fail(3, HANDOVER_DOC, `${BROKEN_LINK} ../${STORAGE_LINK_TARGET}`),
+      fail(3, AGENTS, `${BROKEN_LINK} ${STORAGE_PLAN}`),
       ...missing(8, [STORAGE_PLAN]),
     ],
   },
@@ -1026,6 +1050,38 @@ defineCase({
   apply: (copy) => copy.replace(FIX_SKILL, /"fix issue 123"/, '"fix #123"'),
   lines: [fail(5, FIX_SKILL, "description needs quotes or no ' #' and ': '")],
 });
+
+for (const [id, name, character, file] of TYPOGRAPHY_ROWS) {
+  defineCase({
+    id,
+    fault: `a ${name} in ${file}`,
+    apply: (copy) => copy.write(file, `a${character}b\n`),
+    lines: [fail(CHECK_TYPOGRAPHY, `${file}:1`, FORBIDDEN_CHARACTER_REASON)],
+  });
+}
+
+defineCase({
+  id: 152,
+  fault: "a dash on the second line is reported with its line number",
+  apply: (copy) => copy.write(SECOND_LINE_NOTE, "clean\na\u2014b\n"),
+  lines: [fail(CHECK_TYPOGRAPHY, `${SECOND_LINE_NOTE}:2`, FORBIDDEN_CHARACTER_REASON)],
+});
+
+defineCase({
+  id: 156,
+  fault: "a dash in a file type the check does not scan is not flagged",
+  apply: (copy) => copy.write(UNSCANNED_NOTE, "a\u2014b\n"),
+  lines: [],
+});
+
+for (const [id, file, alsoReported] of LINKED_FILES_WITH_BROKEN_LINK) {
+  defineCase({
+    id,
+    fault: `append a broken link to ${file}`,
+    apply: (copy) => copy.append(file, MISSING_LINK_TEXT),
+    lines: [fail(3, file, `${BROKEN_LINK} ${MISSING_LINK_TARGET}`), ...alsoReported],
+  });
+}
 
 test("every expected check case is defined exactly once", () => {
   // Arrange

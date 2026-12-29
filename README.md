@@ -59,7 +59,7 @@ Copy `plugins/ae/skills/<name>/` into one of these locations:
 - Codex, project-level: `.agents/skills/<name>/`
 - Codex, user-level: `~/.agents/skills/<name>/`
 
-The shared `SKILL.md` and supporting files work in both hosts. The `agents/openai.yaml` file is optional Codex UI metadata. The `install-agents` skill works only from a full plugin install, because it reads the plugin's `agents` folder.
+The shared `SKILL.md` and supporting files work in both hosts. The optional `openai.yaml` file in a skill's `agents` folder holds Codex UI metadata. The `install-agents` skill works only from a full plugin install, because it reads the plugin's `agents` folder.
 
 ## Releases
 

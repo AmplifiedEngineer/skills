@@ -1,8 +1,6 @@
 // @ts-check
 /**
- * Static checks for the plugin tree: manifests, links, old names, skills, the research
- * brief, README, the shared storage contract, template Status lines and the execution
- * stop rules.
+ * Static checks for the plugin tree. The CHECKS list near the end of this file is the full list.
  *
  * Usage: node .github/scripts/check.mjs [repo-root]. Prints one FAIL line per problem, exit 1 if any.
  */
@@ -33,6 +31,7 @@ const PLUGIN_SOURCE = "./plugins/ae";
 const ROOT_LICENSE = "LICENSE";
 const PLUGIN_LICENSE = "plugins/ae/LICENSE";
 const SKILLS_DIR = "plugins/ae/skills";
+const AGENTS_FILE = "AGENTS.md";
 const SKILLS_GLOB = "plugins/ae/skills/**/*.md";
 const INSTALL_SKILL_DIR = `${SKILLS_DIR}/install-agents`;
 // Each installer and the exact line that sets its prefix, which must match the generated names.
@@ -102,6 +101,7 @@ const CHECK_REVIEW_STACKS = 14;
 const CHECK_DELEGATION_ROSTER = 15;
 const CHECK_STORAGE_LINKS = 16;
 const CHECK_DESCRIPTIONS = 17;
+const CHECK_TYPOGRAPHY = 18;
 
 const REASON_INVALID_JSON = "invalid JSON";
 const REASON_MISSING_FILE = "missing file";
@@ -134,10 +134,17 @@ const REASON_MISSING_STACKS_LINK = `missing link to ${REVIEW_STACKS_LINK}`;
 const REASON_MISSING_STACK_OFFER = "missing the offer to review the whole stack";
 const REASON_NO_ROSTER_ROW = "has no row for";
 const REASON_UNKNOWN_ROSTER_AGENT = "names an unknown agent";
+const REASON_FORBIDDEN_CHARACTER = "dash or curly quote, use a comma, colon, parentheses or a straight quote";
 const REASON_ANSWER_NOT_FIRST = `first section is not ${ANSWER_HEADING}`;
 
 const PARENT_DIR = "../..";
 const WALK_SKIP_COMMON = [".git", ".ae"];
+const NODE_MODULES_SEGMENT = "node_modules/";
+// Em dash, en dash and the four curly quotes. The writing rule in AGENTS.md bans them in every text file.
+const FORBIDDEN_CHARACTERS = /[\u2013\u2014\u2018\u2019\u201C\u201D]/;
+const TYPOGRAPHY_SUFFIXES = [".md", ".mjs", ".json", ".toml", ".yml", ".sh", ".ps1"];
+const LINE_BREAK = "\n";
+const FIRST_LINE_NUMBER = 1;
 const WALK_SKIP_OLD_NAMES = [...WALK_SKIP_COMMON, ".github"];
 const JSON_SUFFIX = ".json";
 const MARKDOWN_SUFFIX = ".md";
@@ -341,11 +348,10 @@ function linkIsSkipped(target) {
 }
 
 function checkLinks() {
-  const files = walk(
-    SKILLS_DIR,
-    (entry) => isNotDirectory(entry) && entry.name.endsWith(MARKDOWN_SUFFIX),
-  );
-  if (files.length === 0) return [fail(CHECK_LINKS, SKILLS_GLOB, REASON_NO_FILES)];
+  const isMarkdown = (entry) => isNotDirectory(entry) && entry.name.endsWith(MARKDOWN_SUFFIX);
+  const skillFiles = walk(SKILLS_DIR, isMarkdown);
+  if (skillFiles.length === 0) return [fail(CHECK_LINKS, SKILLS_GLOB, REASON_NO_FILES)];
+  const files = [...skillFiles, README, AGENTS_FILE, ...walk(AGENT_DIR, isMarkdown)];
   const out = [];
   for (const file of files) {
     const text = readText(file);
@@ -358,6 +364,22 @@ function checkLinks() {
         out.push(fail(CHECK_LINKS, file, `${REASON_BROKEN_LINK} ${target}`));
       }
     }
+  }
+  return out;
+}
+
+function checkTypography() {
+  const isTextFile = (entry) => TYPOGRAPHY_SUFFIXES.some((suffix) => entry.name.endsWith(suffix));
+  const out = [];
+  for (const file of walk(".", isTextFile, WALK_SKIP_COMMON)) {
+    if (file.includes(NODE_MODULES_SEGMENT)) continue;
+    const text = readText(file);
+    if (text === undefined) continue;
+    text.split(LINE_BREAK).forEach((line, index) => {
+      if (FORBIDDEN_CHARACTERS.test(line)) {
+        out.push(fail(CHECK_TYPOGRAPHY, `${file}:${index + FIRST_LINE_NUMBER}`, REASON_FORBIDDEN_CHARACTER));
+      }
+    });
   }
   return out;
 }
@@ -516,34 +538,30 @@ function checkStorageLinks() {
   return out;
 }
 
-function checkExecutionPhrases() {
-  const file = EXECUTION_WORKFLOW;
-  if (!isFile(file)) return [fail(CHECK_EXECUTION, file, REASON_MISSING_FILE)];
-  const text = readText(file) ?? "";
+const REQUIRED_PHRASES = [
+  { check: CHECK_EXECUTION, file: EXECUTION_WORKFLOW, phrase: STOP_RULE_PHRASE, reason: REASON_MISSING_STOP_RULE, mustExist: true },
+  { check: CHECK_EXECUTION, file: EXECUTION_WORKFLOW, phrase: STATUS_GATE_PHRASE, reason: REASON_MISSING_STATUS_GATE, mustExist: true },
+  { check: CHECK_REVIEW_STACKS, file: REVIEW_STACKS, mustExist: true },
+  { check: CHECK_REVIEW_STACKS, file: REVIEW_SKILL, phrase: `(${REVIEW_STACKS_LINK})`, reason: REASON_MISSING_STACKS_LINK },
+  { check: CHECK_REVIEW_STACKS, file: REVIEW_SKILL, phrase: STACK_OFFER_PHRASE, reason: REASON_MISSING_STACK_OFFER },
+];
+
+function checkRequiredPhrases(check) {
   const out = [];
-  if (!text.includes(STOP_RULE_PHRASE)) {
-    out.push(fail(CHECK_EXECUTION, file, REASON_MISSING_STOP_RULE));
-  }
-  if (!text.includes(STATUS_GATE_PHRASE)) {
-    out.push(fail(CHECK_EXECUTION, file, REASON_MISSING_STATUS_GATE));
+  const reported = new Set();
+  for (const { file, phrase, reason, mustExist } of REQUIRED_PHRASES.filter((row) => row.check === check)) {
+    if (!isFile(file)) {
+      if (mustExist && !reported.has(file)) out.push(fail(check, file, REASON_MISSING_FILE));
+      reported.add(file);
+    } else if (phrase !== undefined && !(readText(file) ?? "").includes(phrase)) {
+      out.push(fail(check, file, reason));
+    }
   }
   return out;
 }
 
-// The review skill must detect a PR in a stack and offer to review the whole stack.
-function checkReviewStacks() {
-  if (!isFile(REVIEW_STACKS)) return [fail(CHECK_REVIEW_STACKS, REVIEW_STACKS, REASON_MISSING_FILE)];
-  if (!isFile(REVIEW_SKILL)) return [];
-  const text = readText(REVIEW_SKILL) ?? "";
-  const out = [];
-  if (!text.includes(`(${REVIEW_STACKS_LINK})`)) {
-    out.push(fail(CHECK_REVIEW_STACKS, REVIEW_SKILL, REASON_MISSING_STACKS_LINK));
-  }
-  if (!text.includes(STACK_OFFER_PHRASE)) {
-    out.push(fail(CHECK_REVIEW_STACKS, REVIEW_SKILL, REASON_MISSING_STACK_OFFER));
-  }
-  return out;
-}
+const checkExecutionPhrases = () => checkRequiredPhrases(CHECK_EXECUTION);
+const checkReviewStacks = () => checkRequiredPhrases(CHECK_REVIEW_STACKS);
 
 // The marketplaces must point at the plugin folder, and that folder must carry its own
 // byte-identical copy of the licence, because only that folder reaches an installed user.
@@ -686,6 +704,7 @@ const CHECKS = [
   checkReviewStacks,
   checkDelegationRoster,
   checkDescriptions,
+  checkTypography,
 ];
 
 function main() {
