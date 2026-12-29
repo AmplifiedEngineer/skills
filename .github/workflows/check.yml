@@ -8,9 +8,6 @@ on:
   # The merge queue waits for the required check on its own temporary commit, so the check
   # must run there too.
   merge_group:
-  # Started by the release workflow after it pushes a version commit. A commit that GITHUB_TOKEN
-  # pushes does not start pull_request runs, so this trigger runs the check on that commit.
-  workflow_dispatch:
   schedule:
     - cron: "11 4 * * *"
 
@@ -60,6 +57,28 @@ jobs:
       - name: Install smoke test (Claude Code and Codex)
         run: node .github/scripts/smoke-install.mjs claude codex
 
+  # The minimum supported Node runs the repository checks and tests only. The main job covers the rest.
+  node-lts:
+    name: node 24
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Repo self-check
+        run: node .github/scripts/check.mjs
+
+      - name: Tests
+        run: node --test ".github/tests/**/*.test.mjs"
+
   windows:
     name: windows installer
     runs-on: windows-latest
@@ -102,7 +121,7 @@ jobs:
   pr-gate:
     name: pr-gate
     if: always()
-    needs: [check, windows, zizmor]
+    needs: [check, node-lts, windows, zizmor]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
@@ -114,7 +133,7 @@ jobs:
   release-gate:
     name: ${{ github.ref == 'refs/heads/main' && 'release-gate' || 'release-gate (preview)' }}
     if: always()
-    needs: [check, windows, zizmor]
+    needs: [check, node-lts, windows, zizmor]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
