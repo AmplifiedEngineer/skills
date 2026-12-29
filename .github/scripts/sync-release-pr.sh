@@ -13,7 +13,6 @@ set -euo pipefail
 readonly PR_NUMBER="${1:?usage: sync-release-pr.sh <pull-request-number>}"
 readonly SYNC_SCRIPT=".github/scripts/sync-version.mjs"
 readonly STATUS_CONTEXT="release / verify"
-readonly CHECK_WORKFLOW="check.yml"
 readonly STATUS_DESCRIPTION_LIMIT=140
 readonly COMMIT_BODY="The release workflow keeps this version in step with the pull request title and the latest tag."
 # shellcheck disable=SC2016 # GraphQL variables, not shell ones.
@@ -94,10 +93,6 @@ if [[ "${edited}" == "true" ]]; then
       message: {headline: $headline, body: $body},
       fileChanges: {additions: $additions}}}}' \
     | gh api graphql --input - --jq '.data.createCommitOnBranch.commit.oid')"
-  if ! dispatch_error="$(gh workflow run "${CHECK_WORKFLOW}" --repo "${GITHUB_REPOSITORY}" --ref "${head_ref}" 2>&1)"; then
-    # A workflow command ends at the first newline, so the error goes on one line.
-    echo "::warning::The check workflow did not start on ${head_ref}: ${dispatch_error//$'\n'/ }"
-  fi
 fi
 
 if [[ "${relevant}" == "true" ]]; then
