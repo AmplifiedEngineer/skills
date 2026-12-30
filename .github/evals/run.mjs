@@ -94,6 +94,7 @@ const REVIEW_TOOLS = [
 /** The plan skill saves documents. The implement skill also edits code and runs node and git. */
 const PLAN_TOOLS = ["Read", "Grep", "Glob", "Skill", "Write"];
 const IMPLEMENT_TOOLS = [...PLAN_TOOLS, "Edit", "Bash(node:*)", "Bash(git:*)"];
+/** The pr finish steps delete the ledger once every pull request has merged, so a run may call rm. */
 const GIT_TOOLS = [
   ...IMPLEMENT_TOOLS,
   "Agent",
@@ -102,6 +103,7 @@ const GIT_TOOLS = [
   "Bash(ls:*)",
   "Bash(printf:*)",
   "Bash(mktemp:*)",
+  "Bash(rm:*)",
   "Bash(sleep:*)",
 ];
 const CHECK_TIMEOUT_MS = 2 * 60 * 1000;
