@@ -15,6 +15,7 @@
  */
 
 import { execFile, spawn } from "node:child_process";
+import { resolveCli, withCliDir } from "./cli-path.mjs";
 import {
   cpSync,
   existsSync,
@@ -273,9 +274,14 @@ function scrubbedEnv() {
   return env;
 }
 
-function claude(args, { cwd, input, timeoutMs, parse = JSON.parse, env = process.env }) {
+/** `base` with the CLI's own folder on PATH. Apply it before gitEnv, so the stand-in gh stays first. */
+function cliEnv(name, base) {
+  return withCliDir(base, resolveCli(name));
+}
+
+function claude(args, { cwd, input, timeoutMs, parse = JSON.parse, env = cliEnv("claude", process.env) }) {
   return new Promise((resolvePromise, reject) => {
-    const child = spawn("claude", args, { cwd, env, stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn(resolveCli("claude"), args, { cwd, env, stdio: ["pipe", "pipe", "pipe"] });
     let stdout = "";
     let stderr = "";
     const timer = setTimeout(() => child.kill("SIGKILL"), Math.min(timeoutMs, remainingMs()));
@@ -322,7 +328,7 @@ function parseCodexStream(stdout) {
   };
 }
 
-function codex({ cwd, prompt, timeoutMs, model, effort, sandbox = "read-only", outputSchema, env = scrubbedEnv(), roots = [] }) {
+function codex({ cwd, prompt, timeoutMs, model, effort, sandbox = "read-only", outputSchema, env = cliEnv("codex", scrubbedEnv()), roots = [] }) {
   return new Promise((resolvePromise, reject) => {
     const args = ["exec", "--ignore-user-config", "--skip-git-repo-check", "--cd", cwd, "--sandbox", sandbox, "--json"];
     if (model) args.push("--model", model);
@@ -332,7 +338,7 @@ function codex({ cwd, prompt, timeoutMs, model, effort, sandbox = "read-only", o
     }
     if (outputSchema) args.push("--output-schema", outputSchema);
     args.push(prompt);
-    const child = spawn("codex", args, { cwd, stdio: ["ignore", "pipe", "pipe"], env });
+    const child = spawn(resolveCli("codex"), args, { cwd, stdio: ["ignore", "pipe", "pipe"], env });
     let stdout = "";
     let stderr = "";
     const timer = setTimeout(() => child.kill("SIGKILL"), Math.min(timeoutMs, remainingMs()));
@@ -598,7 +604,7 @@ async function review(testCase, skill, config, { model, effort, reviewerModel, r
     args.push(...(withSkill ? ["--plugin-dir", PLUGIN_DIR] : ["--disable-slash-commands"]));
     args.push("--allowedTools", ...toolsFor(skill, testCase));
     reply = await withRetry(() =>
-      claude(args, { cwd, input: prompt, timeoutMs: RUN_TIMEOUT_MS, parse: parseStream, env: agentEnv(skill, testCase, cwd, process.env) }),
+      claude(args, { cwd, input: prompt, timeoutMs: RUN_TIMEOUT_MS, parse: parseStream, env: agentEnv(skill, testCase, cwd, cliEnv("claude", process.env)) }),
     );
   } else {
     if (withSkill) installCodexSkills(cwd);
@@ -609,7 +615,7 @@ async function review(testCase, skill, config, { model, effort, reviewerModel, r
       model,
       effort,
       sandbox: skill === "review" ? "read-only" : "workspace-write",
-      env: agentEnv(skill, testCase, cwd, scrubbedEnv()),
+      env: agentEnv(skill, testCase, cwd, cliEnv("codex", scrubbedEnv())),
       roots: usesGit(skill, testCase) ? writableRoots(dirname(cwd)) : [],
     });
   }
