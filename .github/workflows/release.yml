@@ -181,7 +181,7 @@ jobs:
             github.com:443
 
       # GitHub refuses the tag until release-gate passed on the commit.
-      - uses: AmplifiedEngineer/workflows/ci/await-check@13af6cea8f3f4488539f7e48292a6f3313cbaa1c # v0.9.0
+      - uses: AmplifiedEngineer/workflows/ci/await-check@v1
 
       - name: Mint the igorjs app token
         id: app
@@ -199,7 +199,7 @@ jobs:
           persist-credentials: false
 
       - name: Release
-        uses: AmplifiedEngineer/workflows/ci/release-action@13af6cea8f3f4488539f7e48292a6f3313cbaa1c # v0.9.0
+        uses: AmplifiedEngineer/workflows/ci/release-action@v1
         with:
           mode: release
           token: ${{ steps.app.outputs.token }}
