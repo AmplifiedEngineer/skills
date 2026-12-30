@@ -27,25 +27,25 @@ Call each skill with the command in the last column. The skills marked "Other sk
 
 ## Install
 
-Both hosts install the plugin from the [amplifiedengineer marketplace](https://github.com/amplifiedengineer/marketplace). For Claude Code it also lists `playbook`:
+Both plugins are available from this repository's marketplace. Add the marketplace once, then install the core package and the optional technical add-on independently.
+
+Claude Code:
 
 ```sh
-claude plugin marketplace add amplifiedengineer/marketplace
+claude plugin marketplace add amplifiedengineer/skills
 claude plugin install ae@amplifiedengineer
+claude plugin install igorjs@amplifiedengineer
 ```
-
-If you already added that marketplace for `playbook`, run only the install line.
-
-The `igorjs` technical add-on is separate and optional. Install it with `claude plugin install igorjs@amplifiedengineer` or `codex plugin add igorjs@amplifiedengineer`. It provides Rust and TypeScript skills without changing the core `ae` package.
 
 Codex:
 
 ```sh
-codex plugin marketplace add amplifiedengineer/marketplace
+codex plugin marketplace add amplifiedengineer/skills
 codex plugin add ae@amplifiedengineer
+codex plugin add igorjs@amplifiedengineer
 ```
 
-If you added `amplifiedengineer/skills` as a Codex marketplace before, run `codex plugin marketplace remove amplifiedengineer` first. Codex refuses a second source with the same name.
+Install only `ae` for the operational and orchestration skills. Add `igorjs` when you also want the Rust and TypeScript engineering skills and specialist agents.
 
 ## Agents
 
