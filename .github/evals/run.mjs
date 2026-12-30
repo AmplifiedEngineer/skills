@@ -15,6 +15,7 @@
  */
 
 import { execFile, spawn } from "node:child_process";
+import { resolveCli, withCliDir } from "./cli-path.mjs";
 import {
   cpSync,
   existsSync,
@@ -275,7 +276,8 @@ function scrubbedEnv() {
 
 function claude(args, { cwd, input, timeoutMs, parse = JSON.parse, env = process.env }) {
   return new Promise((resolvePromise, reject) => {
-    const child = spawn("claude", args, { cwd, env, stdio: ["pipe", "pipe", "pipe"] });
+    const cli = resolveCli("claude");
+    const child = spawn(cli, args, { cwd, env: withCliDir(env, cli), stdio: ["pipe", "pipe", "pipe"] });
     let stdout = "";
     let stderr = "";
     const timer = setTimeout(() => child.kill("SIGKILL"), Math.min(timeoutMs, remainingMs()));
@@ -332,7 +334,8 @@ function codex({ cwd, prompt, timeoutMs, model, effort, sandbox = "read-only", o
     }
     if (outputSchema) args.push("--output-schema", outputSchema);
     args.push(prompt);
-    const child = spawn("codex", args, { cwd, stdio: ["ignore", "pipe", "pipe"], env });
+    const cli = resolveCli("codex");
+    const child = spawn(cli, args, { cwd, stdio: ["ignore", "pipe", "pipe"], env: withCliDir(env, cli) });
     let stdout = "";
     let stderr = "";
     const timer = setTimeout(() => child.kill("SIGKILL"), Math.min(timeoutMs, remainingMs()));
