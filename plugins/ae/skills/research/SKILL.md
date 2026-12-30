@@ -1,11 +1,11 @@
 ---
 name: research
-description: "Finds project information across repositories, issue trackers and documentation systems and answers with sources. Use when you need context for an engineering task, to prepare a requested update across those tools, to trace how code works (\"how does X work\", \"what calls Y\"), or to learn an unfamiliar repository (\"learn this repo\"). The plan and implement skills also call it."
+description: "Finds project information across repositories, issue trackers and documentation systems and answers with sources. Use when you need context for an engineering task, to prepare a requested update across those tools, to trace how code works (\"how does X work\", \"what calls Y\"), or to learn an unfamiliar repository (\"learn this repo\"). The plan, implement, review and audit skills also call it."
 ---
 
 # Research
 
-Users call this skill directly. The plan and implement skills also call it when they need information.
+Users call this skill directly. The plan, implement, review and audit skills also call it when they need information.
 
 Gather the project information needed for engineering work. Preserve source links, status and freshness. Prepare concise context briefs or explicitly requested synchronization plans.
 

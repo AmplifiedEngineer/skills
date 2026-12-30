@@ -31,7 +31,7 @@ Skip the save only when the caller asked for no files, when you have no tool tha
 
 ## Check the citations
 
-Run `node <skill-folder>/scripts/check-citations.mjs .ae/research/<topic>.md` from the repository root. `<skill-folder>` is the folder that holds SKILL.md. The script reads files and changes nothing.
+Run `node <skill-folder>/scripts/check-citations.mjs .ae/research/<topic>.md` from the repository root. `<skill-folder>` is the folder that holds SKILL.md. The script needs Node 24 or later. It reads files and changes nothing.
 
 - `FAIL`: the file, the line or the quoted code does not match. Open the file, then correct the citation or drop the claim. Do not change the quote to make the check pass without reading the code.
 - `CHANGED`: the file differs from the commit in the note.
