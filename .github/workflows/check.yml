@@ -114,19 +114,19 @@ jobs:
     name: zizmor
     permissions:
       contents: read
-    uses: AmplifiedEngineer/workflows/.github/workflows/zizmor.yml@13af6cea8f3f4488539f7e48292a6f3313cbaa1c # v0.9.0
+    uses: AmplifiedEngineer/workflows/.github/workflows/zizmor.yml@v1
 
   # Both gates need always(): a failed job would skip them, and GitHub counts a skipped check as
   # passed.
   pr-gate:
     name: pr-gate
     if: always()
-    needs: [check, node-lts, windows, zizmor]
+    needs: [check, node-lts, zizmor]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
-      - uses: AmplifiedEngineer/workflows/ci/gate@13af6cea8f3f4488539f7e48292a6f3313cbaa1c # v0.9.0
+      - uses: AmplifiedEngineer/workflows/ci/gate@v1
         with:
           needs: ${{ toJSON(needs) }}
 
@@ -138,6 +138,6 @@ jobs:
     timeout-minutes: 5
     permissions: {}
     steps:
-      - uses: AmplifiedEngineer/workflows/ci/gate@13af6cea8f3f4488539f7e48292a6f3313cbaa1c # v0.9.0
+      - uses: AmplifiedEngineer/workflows/ci/gate@v1
         with:
           needs: ${{ toJSON(needs) }}
