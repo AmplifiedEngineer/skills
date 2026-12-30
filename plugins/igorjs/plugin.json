@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "igorjs",
+  "version": "0.1.0",
+  "description": "Shared engineering skills and specialist agents for Claude Code and Codex.",
+  "author": {
+    "name": "Igor Santos"
+  },
+  "repository": "https://github.com/igorjs/skills",
+  "homepage": "https://github.com/igorjs/skills",
+  "skills": "./skills/",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "IgorJS Engineering",
+        "shortDescription": "Rust, TypeScript, concurrency, safety, and systems design.",
+        "longDescription": "Ten focused engineering skills for Rust and TypeScript implementation, unsafe-code review, concurrency, performance, distributed systems, architecture, adversarial review, benchmarking, and defect investigation."
+      }
+    }
+  }
+}

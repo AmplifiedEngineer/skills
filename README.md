@@ -36,6 +36,8 @@ claude plugin install ae@amplifiedengineer
 
 If you already added that marketplace for `playbook`, run only the install line.
 
+The `igorjs` technical add-on is separate and optional. Install it with `claude plugin install igorjs@amplifiedengineer` or `codex plugin add igorjs@amplifiedengineer`. It provides Rust and TypeScript skills without changing the core `ae` package.
+
 Codex:
 
 ```sh
