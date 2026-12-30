@@ -17,5 +17,6 @@
         "longDescription": "Ten focused engineering skills for Rust and TypeScript implementation, unsafe-code review, concurrency, performance, distributed systems, architecture, adversarial review, benchmarking, and defect investigation."
       }
     }
-  }
+  },
+  "license": "Apache-2.0"
 }
