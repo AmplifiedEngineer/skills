@@ -9,7 +9,7 @@ effort: high
 
 Turn finished work into one clean commit that a reviewer can understand from its header. Use plain `git`. You need no other tool.
 
-Before you write the message, load the writing-style skill: `ae:writing-style` in Claude Code when installed as a plugin, `writing-style` when copied in by hand, or `$writing-style` in Codex. Read its `conventional-commits` and `commits-and-prs` references. When you judge whether a change is one commit, load the engineering-standards skill the same way. If a skill will not load, say so and continue with the rules below.
+Before you write the message, load the writing-style skill: `ae:writing-style` in Claude Code when installed as a plugin, `writing-style` when copied in by hand, or `$ae:writing-style` in Codex. Read its `conventional-commits` and `commits-and-prs` references. When you judge whether a change is one commit, load the engineering-standards skill the same way. If a skill will not load, say so and continue with the rules below.
 
 ## Hard rules
 

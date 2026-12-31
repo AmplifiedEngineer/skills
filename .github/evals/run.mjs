@@ -39,7 +39,7 @@ const PLUGIN_DIR = join(REPO_ROOT, "plugins/ae");
 const EVALS_DIR = join(REPO_ROOT, ".github/evals");
 const PLUGIN_NAME = "ae";
 const FIXTURES_DIR = join(EVALS_DIR, "fixtures");
-const HANDLING_SKILLS = new Set(["plan", "implement", "commit", "pr", "debug", "handoff"]);
+const HANDLING_SKILLS = new Set(["routing", "plan", "implement", "commit", "pr", "debug", "handoff"]);
 /** Suites whose cases all run in a git repository with a local remote and a stand-in gh. */
 const GIT_SKILLS = new Set(["commit", "pr", "debug", "handoff"]);
 
@@ -594,7 +594,7 @@ async function review(testCase, skill, config, { model, effort, reviewerModel, r
     reviewerEffort && `effort \`${reviewerEffort}\``,
   ].filter(Boolean);
   const pin = pins.length ? `\n\nStart every subagent with ${pins.join(" and ")}.` : "";
-  const prompt = provider === "claude"
+  const prompt = skill === "routing" ? testCase.prompt : provider === "claude"
     ? (withSkill ? `Use the ${PLUGIN_NAME}:${skill} skill for this task.\n\n${testCase.prompt}${pin}` : testCase.prompt)
     : (withSkill ? `$${skill}\n\n${testCase.prompt}` : testCase.prompt);
   const started = Date.now();
@@ -616,7 +616,7 @@ async function review(testCase, skill, config, { model, effort, reviewerModel, r
       timeoutMs: RUN_TIMEOUT_MS,
       model,
       effort,
-      sandbox: skill === "review" ? "read-only" : "workspace-write",
+      sandbox: skill === "review" || skill === "routing" ? "read-only" : "workspace-write",
       env: agentEnv(skill, testCase, cwd, cliEnv("codex", scrubbedEnv())),
       roots: usesGit(skill, testCase) ? writableRoots(dirname(cwd)) : [],
     });
@@ -673,6 +673,8 @@ async function runOne(job, skill, agent, out, provider) {
       seconds: Math.round(reply.wall_ms / 1000),
       cost_usd: reply.total_cost_usd ?? null,
       turns: reply.num_turns ?? null,
+      usage: reply.usage ?? null,
+      delegated: reply.reviewer_models ?? null,
     });
     writeFileSync(join(dir, "report.md"), reply.result ?? "");
     if (HANDLING_SKILLS.has(skill)) {

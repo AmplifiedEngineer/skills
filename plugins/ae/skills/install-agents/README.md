@@ -1,6 +1,6 @@
 # Install agents
 
-Copy the ae agents into the Codex agents folder. Run it once per machine, and again after each plugin update.
+Run `$ae:install-agents` in Codex to copy the AE agents into the agents folder. Run it once per machine and again after each plugin update.
 
 It needs the full `ae` plugin, because it reads the plugin's `agents` folder. Copying this directory on its own does not work. Claude Code loads the agents from the plugin and does not need this skill.
 

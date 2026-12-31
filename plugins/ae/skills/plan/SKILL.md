@@ -77,17 +77,17 @@ Every document any plan workflow saves follows the storage contract in `referenc
 
 ## Writing
 
-Before you write prose a person will read (documents, PR text, commit messages, comments, chat replies), load the writing-style skill: `ae:writing-style` in Claude Code when installed as a plugin, `writing-style` when copied in by hand, `$writing-style` in Codex.
+Before you write prose a person will read (documents, PR text, commit messages, comments, chat replies), load the writing-style skill: `ae:writing-style` in Claude Code when installed as a plugin, `writing-style` when copied in by hand, `$ae:writing-style` in Codex.
 
 ## Calling the research skill
 
-Use the research skill: `ae:research` in Claude Code when installed as a plugin, `research` when copied in by hand, `$research` in Codex.
+Use the research skill: `ae:research` in Claude Code when installed as a plugin, `research` when copied in by hand, `$ae:research` in Codex.
 
 If no research skill is available, do the retrieval yourself under the same rules: list the available tools first, cite sources with links and dates, and separate facts from inference. Say in your output that the research skill was not available.
 
 ## Delegating investigation
 
-Before you start a subagent, load the delegation skill: `ae:delegation` in Claude Code when installed as a plugin, `delegation` when copied in by hand, `$delegation` in Codex. If it is not available, carry on with the steps here.
+Before you start a subagent, load the delegation skill: `ae:delegation` in Claude Code when installed as a plugin, `delegation` when copied in by hand, `$ae:delegation` in Codex. If it is not available, carry on with the steps here.
 
 When the task spans three or more independent areas, start one `ae:explorer` per area in the same turn, or a general subagent when that agent is not available. Otherwise read the code yourself. Tell a general subagent to read only and to cite `file:line` for every claim. Open each cited line before the plan relies on it. Design decisions and questions to the user stay with you.
 

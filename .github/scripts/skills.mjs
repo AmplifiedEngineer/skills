@@ -20,4 +20,8 @@ export const SKILL_NAMES = [
   "delegation",
   "writing-style",
   "engineering-standards",
+  "distributed-systems",
+  "benchmark",
+  "rust",
+  "typescript",
 ];

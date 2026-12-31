@@ -48,7 +48,7 @@ Rust specifics on top of the base testing rules in engineering-standards. A lint
 
 12. **Use snapshot tests for large or structured output.** `insta` stores the expected output, and `cargo insta review` shows the diff. Redact timestamps and IDs. CI must not write new snapshots.
 
-13. **Replace an external client through a trait.** Put the client behind a narrow trait, take it as a generic or `&dyn` parameter, and pass a small hand-written fake in tests. Use `mockall` when the test must check calls.
+13. **Replace an external client through a trait.** Use a concrete fixture when it suffices. When substitution is necessary, put the client behind a narrow trait, take it as a generic or `&dyn` parameter, and pass a small hand-written fake in tests. Use `mockall` when the test must check calls.
     Why: this is the base rule to inject dependencies, in Rust form.
 
 14. **Test a CLI from the outside.** Use `assert_cmd` to check the exit code, stdout and stderr. Write output through `impl Write` so unit tests can capture it.

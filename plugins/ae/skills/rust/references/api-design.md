@@ -36,7 +36,7 @@ A short form of the Rust API Guidelines checklist for public items, with the gui
 
 9. **Let the caller decide on copies [C-CALLER-CONTROL].** Take ownership only when you keep the value. The ownership reference has the details.
 
-10. **Take a generic reader or writer by value [C-RW-VALUE].** `fn load<R: Read>(reader: R)`.
+10. **When callers need different readers or writers, take the generic parameter by value [C-RW-VALUE].** `fn load<R: Read>(reader: R)`.
     Why: `&mut R` also implements `Read`, and callers can still lend it.
 
 11. **Keep public types `Send` and `Sync` where possible [C-SEND-SYNC].** Add a compile-time check in a test.

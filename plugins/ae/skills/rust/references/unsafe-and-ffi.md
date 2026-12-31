@@ -57,3 +57,22 @@ Keep `unsafe` rare, small, documented and tested. A lint marked (pedantic), (nur
     Why: this prevents leaks and double frees, including on early return.
 
 12. **Model nullable pointers and callbacks as `Option`.** `Option<&T>`, `Option<Box<T>>` and `Option<extern "C" fn(...)>` have the same size as a pointer, with `None` as null. Use `Option<Box<T>>` only for memory Rust allocated and gets back, and `Option<&T>` only when C promises an aligned, valid pointer for the whole borrow. Otherwise take a raw pointer and check it.
+
+## Test the safety argument
+
+Trace safe callers through panic, unwind, partial initialisation and drop. Check that resources are released exactly once. Verify foreign ownership, callback lifetime, ABI and nullability against the foreign contract.
+
+- Consider safe immutable static storage first for fixed program-lifetime data. Flag lifetime extension or use of `static mut` solely to avoid allocation. For mutable shared storage, verify exclusive access, synchronisation and reentrancy across all callers.
+- Pair each obligation with the exact check, type guarantee or caller contract that establishes it. Verify `SAFETY` comments against the code and public unsafe contracts against their `# Safety` docs.
+- For raw slices, check zero-length cases, alignment, single-allocation bounds, byte-size overflow, initialisation and aliasing for the entire borrow. Trace moves, reallocation and drop that could invalidate stored pointers.
+- If a safety argument depends on a particular implementation or layout, check that the API enforces it. Prefer a concrete type when arbitrary type parameters would introduce unsupported cases. For shared trait objects, verify the required thread-safety bounds independently of reference counting.
+- For unsafe trait implementations, check generic bounds against every operation safe consumers can perform. For callbacks, check concurrent invocation and teardown while calls are in flight.
+- Use focused Miri or sanitizer runs where supported. Record unexercised paths, especially foreign code. Passing runs cannot prove soundness.
+
+## Findings
+
+- Lead with concrete safety defects, ordered by severity, and cite file and line locations.
+- Explain the violated invariant and reachable call path. Distinguish safe misuse of a wrapper from an unsafe caller violating its documented obligations.
+- Separate confirmed unsoundness from assumptions that need evidence.
+- Do not claim absence of undefined behavior from a superficial scan.
+- Report only tools actually run.

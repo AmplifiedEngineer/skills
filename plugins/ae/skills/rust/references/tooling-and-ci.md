@@ -58,3 +58,9 @@ Formatter, lints, dependency checks and the CI steps that run them. A lint marke
 12. **Test feature combinations.** At least default, `--no-default-features` and `--all-features`. Use `cargo hack --each-feature` for libraries.
 
 13. **Libraries run `cargo semver-checks` before a release, and build docs with warnings denied:** `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps`.
+
+## Verify the affected package
+
+- For public changes, compile a representative downstream call. Check inference, trait bounds, exhaustive matches and error conversions. Update rustdoc and exercise examples.
+- Test the default configuration and affected supported feature sets separately. Workspace feature unification can hide a missing dependency. Check a minimal build in isolation if supported.
+- Follow repository scripts or scope Cargo checks, Clippy and tests with `-p <package>`. Run them sequentially. Check formatting and expand to affected dependants when shared contracts change.

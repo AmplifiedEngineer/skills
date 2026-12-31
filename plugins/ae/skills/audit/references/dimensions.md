@@ -11,6 +11,8 @@ Check each dimension. Skip a bullet that does not apply. If a dimension is healt
 
 ## Architecture and design
 
+Apply the [shared architecture criteria](../../plan/references/architecture-criteria.md) when installed. Trace state ownership and recovery against existing evidence.
+
 - Module boundaries, coupling and cohesion
 - Circular dependencies
 - Leaky abstractions

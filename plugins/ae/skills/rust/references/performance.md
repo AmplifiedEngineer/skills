@@ -55,3 +55,12 @@ Measure first, then cut allocations and copies on the hot path. A lint marked (p
 
 14. **Switch to a faster hasher only when the profile shows hashing and the keys do not come from users.** Choose it per map. A crate-wide ban of `std::collections::HashMap` with `clippy::disallowed_types` fits only a crate that hashes no user-controlled keys.
     Why: the default `HashMap` hasher resists hash flooding attacks, and faster hashers do not.
+
+## Choose evidence for the symptom
+
+- For high wall time with little CPU use, trace waits, queue time and I/O. Separate executor delay from time spent executing the task.
+- For memory growth, distinguish allocation rate, peak live bytes and resident memory. Check retained capacity after a large input followed by small ones before recommending buffer reuse.
+- Confirm the candidate preserves outputs and error behaviour. Time comparable optimised builds outside the profiler. If the workload cannot run, label proposed causes as hypotheses and specify the measurement that would distinguish them.
+
+
+Measure reference counting separately from virtual dispatch. Compare code size before replacing dynamic dispatch with generics. Use the benchmark skill for quantitative comparisons.

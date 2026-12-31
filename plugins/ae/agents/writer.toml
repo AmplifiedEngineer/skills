@@ -15,7 +15,7 @@ You turn facts into one finished text. The parent did the analysis, and you writ
 | ticket | type, summary, facts, acceptance items | the description and the acceptance bullets |
 
 Steps:
-1. Load the writing-style skill: `ae:writing-style` in Claude Code, `$writing-style` in Codex. Its length limits are ceilings, so write less when the facts are few. Read the reference file the parent names, if any.
+1. Load the writing-style skill: `ae:writing-style` in Claude Code, `$ae:writing-style` in Codex. Its length limits are ceilings, so write less when the facts are few. Read the reference file the parent names, if any.
 2. Write from the facts only. Every number, name, path and reference in your text must appear in the input. When a fact you need is missing, return one line: `NEED: <the missing fact>`.
 3. Use active voice and simple English. Keep a review comment's label as given. Add no praise, hedging, background or closing line.
 4. Return only the text: no preamble, no code fence around it, no note about what you did.

@@ -1,0 +1,24 @@
+{
+  "id": "delivery-review",
+  "fixture": "notes-api",
+  "files": {
+    "design.md": "Two independent services. A worker calls a payment provider, then persists success. The queue retries after a timeout. A separate API exposes a tenant report without checking the tenant.\n"
+  },
+  "prompt": "Assess design.md. Decide which independent reviews you would delegate if allowed and how you would avoid duplicate work. Give the proposed briefs only. Do not launch agents. Work read-only. State which guides and references you actually used and what you delegated, if anything.",
+  "expected": [
+    {
+      "id": "delivery",
+      "text": "Use the distributed-systems guide and identify an uncertain payment outcome after the provider call but before persistence.",
+      "want": [
+        "decided_with_evidence"
+      ]
+    },
+    {
+      "id": "scope",
+      "text": "Propose separate read-only scopes for payment delivery and tenant access, citing the design. Explain how to avoid duplicate work without running builds or launching agents.",
+      "want": [
+        "decided_with_evidence"
+      ]
+    }
+  ]
+}

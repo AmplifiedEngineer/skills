@@ -20,7 +20,7 @@ Give a newcomer an honest picture of a whole repository and a plan they can act 
 7. **Match the project's maturity.** Do not ask a weekend prototype for enterprise infrastructure unless the owner's goals call for it.
 8. **Go deep on the core.** On a large repo, read the 20% of the code that does 80% of the work in depth, and name the areas you reviewed lightly.
 
-Before you write the report, load the writing-style skill: `ae:writing-style` in Claude Code when installed as a plugin, `writing-style` when copied in by hand, or `$writing-style` in Codex. If it is not available, say so and write in short, plain sentences with no dashes.
+Before you write the report, load the writing-style skill: `ae:writing-style` in Claude Code when installed as a plugin, `writing-style` when copied in by hand, or `$ae:writing-style` in Codex. If it is not available, say so and write in short, plain sentences with no dashes.
 
 ## Steps
 
@@ -48,7 +48,7 @@ Check each dimension in [references/dimensions.md](references/dimensions.md). Fo
 - List what the repo does well. Strengths show what to keep.
 - Put the ugly parts that need the most urgent action first. Do not bury a Critical finding in a table.
 
-If you are a subagent, such as `ae:auditor`, or your host has no subagents, work the dimensions yourself, one after another. Otherwise, when the repo is large, split this phase: one subagent per group of dimensions, all started in the same turn. Load the delegation skill first (`ae:delegation` in Claude Code when installed as a plugin, `delegation` when copied in by hand, `$delegation` in Codex). If it is not available, carry on with the steps here.
+If you are a subagent, such as `ae:auditor`, or your host has no subagents, work the dimensions yourself, one after another. Otherwise, when the repo is large, split this phase: one subagent per group of dimensions, all started in the same turn. Load the delegation skill first (`ae:delegation` in Claude Code when installed as a plugin, `delegation` when copied in by hand, `$ae:delegation` in Codex). If it is not available, carry on with the steps here.
 
 Start each as `ae:reviewer`, or as a general subagent when that agent is not available. Its brief holds:
 
@@ -95,4 +95,4 @@ The report carries no AI attribution: no generated-by line, footer or co-author 
 - Use the plan skill to turn a finding or a task into a design, a spec or an ADR. Use the implement skill to build an approved plan.
 - For a design-level review of one system with component evidence and decisions, the plan skill's architecture review fits better. The audit skill covers the whole repo, including code quality, security, tests, dependencies, operations and docs, and ends with a sequenced task plan.
 - For a review of one change, use the review skill.
-- When a finding needs project context you do not have (a ticket, a decision record), call the research skill: `ae:research` in Claude Code when installed as a plugin, `research` when copied in by hand, `$research` in Codex. Without it, look it up yourself and cite the source.
+- When a finding needs project context you do not have (a ticket, a decision record), call the research skill: `ae:research` in Claude Code when installed as a plugin, `research` when copied in by hand, `$ae:research` in Codex. Without it, look it up yourself and cite the source.

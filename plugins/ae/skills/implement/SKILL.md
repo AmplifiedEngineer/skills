@@ -58,19 +58,19 @@ Confirm objective, scope and acceptance criteria; inspect project guidance and i
 
 ## Writing and code standards
 
-Before you write prose a person will read (documents, PR text, commit messages, comments, chat replies), load the writing-style skill: `ae:writing-style` in Claude Code when installed as a plugin, `writing-style` when copied in by hand, `$writing-style` in Codex. For code, follow the engineering-standards skill: `ae:engineering-standards` in Claude Code when installed as a plugin, `engineering-standards` when copied in by hand, `$engineering-standards` in Codex.
+Before you write prose a person will read (documents, PR text, commit messages, comments, chat replies), load the writing-style skill: `ae:writing-style` in Claude Code when installed as a plugin, `writing-style` when copied in by hand, `$ae:writing-style` in Codex. For code, follow the engineering-standards skill: `ae:engineering-standards` in Claude Code when installed as a plugin, `engineering-standards` when copied in by hand, `$ae:engineering-standards` in Codex.
 
 ## Calling the research skill
 
-Use the research skill: `ae:research` in Claude Code when installed as a plugin, `research` when copied in by hand, `$research` in Codex.
+Use the research skill: `ae:research` in Claude Code when installed as a plugin, `research` when copied in by hand, `$ae:research` in Codex.
 
 If no research skill is available, do the retrieval yourself under the same rules: list the available tools first, cite sources with links and dates, and separate facts from inference. Say in your output that the research skill was not available.
 
 ## Delegating steps
 
-Before you start a subagent, load the delegation skill: `ae:delegation` in Claude Code when installed as a plugin, `delegation` when copied in by hand, `$delegation` in Codex. If it is not available, carry on with the steps here.
+Before you start a subagent, load the delegation skill: `ae:delegation` in Claude Code when installed as a plugin, `delegation` when copied in by hand, `$ae:delegation` in Codex. If it is not available, carry on with the steps here.
 
-Do the work yourself by default. Use `ae:builder`, or a general subagent when that agent is not available, only when the user asks for subagents, or when the approved plan marks steps as safe to run in parallel. Tell each builder not to commit or push, to touch only the files you name, to list the gaps it filled, and to reply BLOCKED when it cannot go on. Read its diff, run its verify command yourself, and copy the gaps it filled into "Gaps filled". A BLOCKED reply follows the block rules under Input. You make any commit, after you have checked the work.
+Do the work yourself by default. Use `ae:builder`, or a general subagent when that agent is not available, only when the user asks for subagents, or when the approved plan marks steps as safe to run in parallel. Tell each builder not to commit or push, to touch only the files you name, to list the gaps it filled, and to reply BLOCKED when it cannot go on. Read its diff, check the command, inputs and result against the final tree, repeat missing or stale checks, and copy the gaps it filled into "Gaps filled". A BLOCKED reply follows the block rules under Input. You make any commit, after you have checked the work.
 
 ## Boundaries
 The plan skill owns architectural reasoning and every design decision, down to how the change is built. The research skill owns information retrieval and synchronization across external systems. The implement skill owns code changes within the agreed scope.

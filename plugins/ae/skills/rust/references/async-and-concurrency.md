@@ -78,3 +78,12 @@ Threads, locks, channels and async tasks, with Tokio as the example runtime. A l
 
 16. **Prefer a lock or a channel to hand-written atomics.** For a plain counter, `Relaxed` is enough. To publish data, pair `Release` on the store with `Acquire` on the load. Comment the reason for each ordering.
     Sources disagree on the default. Mara Bos (Rust Atomics and Locks) says `SeqCst` is rarely needed and can hide unclear reasoning. A common rule is to start with `SeqCst`. This guide prefers a lock first and a comment on each ordering, because an ordering that is too weak causes bugs that tests rarely catch.
+
+## Exercise an interleaving
+
+- Trace a work item from admission to completion. At each suspension or channel handoff, determine who owns the item and what dropping the future does to progress, permits and external effects.
+- For shutdown, trace a full queue with a blocked producer. Identify what wakes each waiter, which sender clones keep receivers open, and who drains or discards work and joins tasks.
+- Use barriers, controlled channels or a paused runtime clock to force the critical ordering. Assert observable completion and resource release. Use a timeout only to bound a hung test.
+
+
+Move concrete data into its owning task. A lifetime bound alone does not require shared ownership. Reuse handles that already share state. Recheck mutable state after suspension.
