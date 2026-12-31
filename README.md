@@ -45,7 +45,7 @@ codex plugin add ae@amplifiedengineer
 codex plugin add igorjs@amplifiedengineer
 ```
 
-Install only `ae` for the operational and orchestration skills. Add `igorjs` when you also want the Rust and TypeScript engineering skills and specialist agents.
+Install only `ae` for operational and orchestration skills. Add `igorjs` for the optional Rust and TypeScript engineering skills. Existing `ae:` agents can load those skills when they are installed.
 
 ## Agents
 

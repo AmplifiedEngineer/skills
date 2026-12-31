@@ -16,7 +16,7 @@
     {
       "name": "igorjs",
       "source": "./plugins/igorjs",
-      "description": "Optional technical engineering skills and specialist agents for Rust, TypeScript, concurrency, performance, and distributed systems.",
+      "description": "Optional technical engineering skills for Rust, TypeScript, concurrency, performance, and distributed systems.",
       "category": "development",
       "homepage": "https://github.com/igorjs/skills",
       "author": {

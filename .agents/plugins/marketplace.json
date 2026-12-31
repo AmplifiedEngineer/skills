@@ -27,7 +27,7 @@
       "interface": {
         "displayName": "IgorJS Engineering",
         "shortDescription": "Rust, TypeScript, concurrency, safety, and systems design.",
-        "longDescription": "An optional technical add-on with ten engineering skills and specialist agents for Rust, TypeScript, concurrency, unsafe code, performance, distributed systems, architecture, security review, benchmarking, and defect investigation."
+        "longDescription": "An optional technical add-on with ten engineering skills for Rust, TypeScript, concurrency, unsafe code, performance, distributed systems, architecture, security review, benchmarking, and defect investigation. Existing ae agents can load these skills when installed."
       }
     }
   ]

@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "igorjs",
   "version": "0.1.0",
-  "description": "Shared engineering skills and specialist agents for Claude Code and Codex.",
+  "description": "Shared technical engineering skills for Claude Code and Codex.",
   "author": {
     "name": "Igor Santos"
   },
