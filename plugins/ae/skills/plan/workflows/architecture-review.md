@@ -10,16 +10,15 @@ Evaluate an architecture, design or implementation.
 - `../references/security-review.md`
 
 ## Procedure
-1. Establish review scope and evaluation criteria.
-2. Gather relevant documentation and implementation evidence.
-3. Assess component boundaries and responsibilities.
-4. Assess coupling, cohesion and dependency direction.
-5. Assess scalability, reliability and performance.
-6. Assess security and data protection.
-7. Assess maintainability and testability.
-8. Identify deviations from requirements and decisions.
-9. Evaluate consequences and prioritise findings.
-10. Provide actionable recommendations.
+1. Establish system boundaries, user requirements, constraints and review scope.
+2. Inspect existing architecture, dependencies, documentation and implementation evidence before judging the proposal.
+3. Trace representative read and write flows. Identify component responsibilities, state ownership, persistence and synchronization boundaries.
+4. Assess coupling, cohesion and dependency direction. Compare alternatives only when they address a concrete risk or requirement.
+5. Walk through failures, degraded dependencies, rollout, migration, rollback, observability and recovery. For migrations, check old and new readers and writers during partial rollout and rollback.
+6. Assess correctness, security and data protection, reliability, maintainability, performance and operational needs in that order.
+7. Identify deviations from requirements and decisions. Tie each blocker to a failure sequence and a way to verify the correction.
+8. Evaluate consequences and prioritise findings. Separate blockers, tradeoffs, assumptions and open questions.
+9. Provide actionable recommendations and the smallest useful next steps.
 
 ## Output
 - Review scope

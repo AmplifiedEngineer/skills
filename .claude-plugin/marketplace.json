@@ -5,24 +5,13 @@
     "email": "2278164+igorjs@users.noreply.github.com"
   },
   "metadata": {
-    "description": "Plan, implement, research, review, audit, debug, fix, commit, pr, pr-comments, handoff, atlassian and install-agents skills, plus the delegation, writing-style and engineering-standards skills that other skills load, and ten subagents (explorer, reviewer, critic, builder and others), for Codex and Claude Code."
+    "description": "Operational and technical engineering skills, plus ten subagents, for Rust, TypeScript, distributed systems, and software delivery across Codex and Claude Code."
   },
   "plugins": [
     {
       "name": "ae",
       "source": "./plugins/ae",
-      "description": "Plan, implement, research, review, audit, debug, fix, commit, pr, pr-comments, handoff, atlassian and install-agents skills, plus the delegation, writing-style and engineering-standards skills that other skills load, and ten subagents (explorer, reviewer, critic, builder and others), for Codex and Claude Code."
-    },
-    {
-      "name": "igorjs",
-      "source": "./plugins/igorjs",
-      "description": "Optional technical engineering skills for Rust, TypeScript, concurrency, performance, and distributed systems.",
-      "category": "development",
-      "homepage": "https://github.com/igorjs/skills",
-      "author": {
-        "name": "Igor Santos",
-        "email": "2278164+igorjs@users.noreply.github.com"
-      }
+      "description": "Operational and technical engineering skills, plus ten subagents, for Rust, TypeScript, distributed systems, and software delivery across Codex and Claude Code."
     }
   ]
 }

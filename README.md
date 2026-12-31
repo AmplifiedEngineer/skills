@@ -24,17 +24,23 @@ Call each skill with the command in the last column. The skills marked "Other sk
 | `delegation` | Other skills | When to hand work to a subagent, which ae agent to pick, what the brief holds and how to check the result. | Not called directly |
 | `writing-style` | Other skills | The plain, simple-English rules for any prose a person reads. | Not called directly |
 | `engineering-standards` | Other skills | Guard rails for code design, commits, PRs, testing and deployment. | Not called directly |
+| `distributed-systems` | You, or technical skills and agents | Designs and reviews durable workflows with retries, ordering, consistency, recovery and bounded resources. | `/ae:distributed-systems` or `$distributed-systems` |
+| `performance-benchmark` | You, or the performance skills | Plans and interprets reproducible benchmarks, including workload, variance and measurement limits. | `/ae:performance-benchmark` or `$performance-benchmark` |
+| `rust-concurrency` | You, or Rust skills and agents | Designs and reviews Rust task lifecycles, synchronization, cancellation and backpressure. | `/ae:rust-concurrency` or `$rust-concurrency` |
+| `rust-engineering` | You, or Rust skills and agents | Implements and reviews Rust APIs, ownership, errors, type choices and Cargo packages. | `/ae:rust-engineering` or `$rust-engineering` |
+| `rust-performance` | You, or Rust skills and agents | Profiles Rust workloads and optimizes measured CPU, memory and allocation costs. | `/ae:rust-performance` or `$rust-performance` |
+| `rust-unsafe-review` | You, or Rust reviewers | Reviews unsafe Rust, FFI and safe wrappers for soundness and memory safety. | `/ae:rust-unsafe-review` or `$rust-unsafe-review` |
+| `typescript-engineering` | You, or TypeScript skills and agents | Implements and reviews TypeScript APIs, runtime validation, async behavior and package exports. | `/ae:typescript-engineering` or `$typescript-engineering` |
 
 ## Install
 
-Both plugins are available from this repository's marketplace. Add the marketplace once, then install the core package and the optional technical add-on independently.
+The AE plugin includes operational skills and technical skills for Rust, TypeScript and distributed systems.
 
 Claude Code:
 
 ```sh
 claude plugin marketplace add amplifiedengineer/skills
 claude plugin install ae@amplifiedengineer
-claude plugin install igorjs@amplifiedengineer
 ```
 
 Codex:
@@ -42,10 +48,9 @@ Codex:
 ```sh
 codex plugin marketplace add amplifiedengineer/skills
 codex plugin add ae@amplifiedengineer
-codex plugin add igorjs@amplifiedengineer
 ```
 
-Install only `ae` for operational and orchestration skills. Add `igorjs` for the optional Rust and TypeScript engineering skills. Existing `ae:` agents can load those skills when they are installed.
+The existing `ae:` agents can load the technical skills when a task needs them.
 
 ## Agents
 

@@ -1,0 +1,7 @@
+interface:
+  display_name: "Rust Performance"
+  short_description: "Measured Rust performance work"
+  default_prompt: "Use $rust-performance to measure this Rust workload, find the bottleneck and verify the change."
+
+policy:
+  allow_implicit_invocation: true

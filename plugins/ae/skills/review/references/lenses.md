@@ -28,6 +28,9 @@ Run these on every review that uses lenses.
 - Untrusted input that reaches SQL, a shell, a template or a redirect.
 - Secrets or personal data in source or in logs.
 - Weak cryptography, and CORS, CSP or IAM rules that allow too much.
+- Test claimed guarantees with reachable counterexamples, including malformed input, authorization gaps, retries, races and resource exhaustion. Trace values through validation, persistence, logging and response paths.
+- Separate confirmed vulnerabilities from hardening suggestions and assumptions. Drop a concern when existing guards block the scenario.
+- Do not use destructive or externally impactful proof-of-concept actions.
 
 ### data
 

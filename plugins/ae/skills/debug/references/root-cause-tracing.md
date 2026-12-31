@@ -21,6 +21,8 @@ Core principle: trace backward through the call chain to the original trigger, t
 
 Fix at that source. Then consider `defense-in-depth.md` so a bad value cannot travel that far again.
 
+For intermittent failures, record the seed, ordering, clock transitions and environment. Compare a failing case with a known-good case under the same conditions. Choose a check whose result differs between the leading explanations.
+
 ## When you cannot trace by reading
 
 Add temporary instrumentation just before the dangerous operation, log the value and the call stack, run once, and read it back:
