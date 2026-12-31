@@ -2,7 +2,7 @@
 
 Gather and organize project information from repositories and configured engineering systems, or prepare an explicitly requested synchronization.
 
-Call it directly: `/ae:research` in Claude Code, `$research` in Codex. The plan, implement, review and audit skills also call it when they need information. It answers first, then lists its sources with links and dates.
+With the plugin installed, use `/ae:research` in Claude Code or `$ae:research` in Codex. The plan, implement, review and audit skills also call it when they need information. It answers first, then lists its sources with links and dates.
 
 Ask it to "learn this repo" for a survey: short, cited facts about how the repository works.
 
