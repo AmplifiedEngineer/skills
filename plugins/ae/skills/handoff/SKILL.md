@@ -9,7 +9,7 @@ effort: high
 
 Carry a session's state to the next session. Save mode writes one short document. Load mode reads it, checks it against the repo and proposes the first step. Use plain `git`, plus `gh` when it is installed.
 
-Before you write the handoff, load the writing-style skill: `ae:writing-style` in Claude Code when installed as a plugin, `writing-style` when copied in by hand, or `$writing-style` in Codex. If it will not load, say so and continue with the rules below.
+Before you write the handoff, load the writing-style skill: `ae:writing-style` in Claude Code when installed as a plugin, `writing-style` when copied in by hand, or `$ae:writing-style` in Codex. If it will not load, say so and continue with the rules below.
 
 Pick the mode from the argument first: `load` means Load and `save` means Save. With no argument, Load only when the request clearly asks to load the saved handoff, such as "load the handoff" or "pick up where we stopped". Anything else means Save, including a request to save a handoff so work can continue later. Run the steps without asking for confirmation, except in the combined case below.
 

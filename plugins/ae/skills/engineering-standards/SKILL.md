@@ -12,12 +12,12 @@ Team engineering standards for code design, commits, pull requests, testing, and
 
 Load each matching skill once per task. Read only references relevant to your role. If a skill was copied alone and a companion is absent, follow the project guidance and state any gap that affects the result.
 
-- Rust and Cargo use `ae:rust` in Claude Code or `$rust` in Codex.
-- TypeScript including TSX, MTS and CTS uses `ae:typescript` or `$typescript`.
+- Rust and Cargo use `ae:rust` in Claude Code or `$ae:rust` in Codex.
+- TypeScript including TSX, MTS and CTS uses `ae:typescript` or `$ae:typescript`.
 - JavaScript uses [references/javascript.md](references/javascript.md).
 - Python uses [references/python.md](references/python.md).
-- For durable events, retries across services or consistency use `ae:distributed-systems` or `$distributed-systems`.
-- For quantitative comparisons use `ae:benchmark` or `$benchmark`.
+- For durable events, retries across services or consistency use `ae:distributed-systems` or `$ae:distributed-systems`.
+- For quantitative comparisons use `ae:benchmark` or `$ae:benchmark`.
 
 The project's own conventions, config and linters win where they disagree with these references. Check `pyproject.toml`, `ruff.toml`, `Cargo.toml`, `clippy.toml`, the ESLint or Biome config, CI and the contributing guide first. When you review a diff, cite the rule and the lint or command that checks it.
 

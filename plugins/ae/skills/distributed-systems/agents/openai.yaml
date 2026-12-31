@@ -1,7 +1,7 @@
 interface:
   display_name: "Distributed Systems"
   short_description: "Durable workflows, retries and consistency"
-  default_prompt: "Use $distributed-systems to review the workflow guarantees, partial failures, retries, consistency and recovery paths."
+  default_prompt: "Use $ae:distributed-systems to review the workflow guarantees, partial failures, retries, consistency and recovery paths."
 
 policy:
   allow_implicit_invocation: true

@@ -49,7 +49,7 @@ Remove temporary logging before you finish. Put scratch files, captured logs and
 You found the root cause when you can explain the failure from the first bad value to the symptom, and a change to that cause makes the failure stop.
 
 1. Revert every change made in Phase 3 and every temporary log from Phase 1. Keep the notes on what each test showed. Run `git diff` and confirm the code is back to its state before Phase 3.
-2. For diagnosis alone, stop after cleanup and report the evidence, uncertainty and next useful experiment. For a requested repair, write a failing test that reproduces the bug in the simplest form. Use a one-off script if the project has no test framework. For the test rules, load the engineering-standards skill: `ae:engineering-standards` in Claude Code when installed as a plugin, `engineering-standards` when copied in by hand, or `$engineering-standards` in Codex. If it is missing, say so and follow the project's own test conventions. Run it and confirm it fails for the reason you found.
+2. For diagnosis alone, stop after cleanup and report the evidence, uncertainty and next useful experiment. For a requested repair, write a failing test that reproduces the bug in the simplest form. Use a one-off script if the project has no test framework. For the test rules, load the engineering-standards skill: `ae:engineering-standards` in Claude Code when installed as a plugin, `engineering-standards` when copied in by hand, or `$ae:engineering-standards` in Codex. If it is missing, say so and follow the project's own test conventions. Run it and confirm it fails for the reason you found.
 3. Report the cause: the failing test, the first bad value, the `file:line` where it starts, and the evidence.
 4. Choose the next step by size:
    - Small and well understood (one place, clear change, test exists): make the fix yourself. Step 5 says how.
@@ -71,7 +71,7 @@ If the cause is environmental, timing-dependent or external, record what you che
 
 ## Report
 
-Give the user the root cause, the evidence, the failing test and the next step. Load the writing-style skill: `ae:writing-style` in Claude Code when installed as a plugin, `writing-style` when copied in by hand, or `$writing-style` in Codex. If it is missing, say so and write plain, short sentences.
+Give the user the root cause, the evidence, the failing test and the next step. Load the writing-style skill: `ae:writing-style` in Claude Code when installed as a plugin, `writing-style` when copied in by hand, or `$ae:writing-style` in Codex. If it is missing, say so and write plain, short sentences.
 
 Save a written report only when asked. Put it under `docs/ae/reports/` with `Status: draft` on the line after the H1.
 

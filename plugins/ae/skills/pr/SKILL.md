@@ -9,7 +9,7 @@ effort: high
 
 Open a small pull request that a reviewer can read in under a minute, and finish it when the user asks. Use `git` and the GitHub CLI `gh`. You need no other tool.
 
-Before you write the title or the body, load the writing-style skill: `ae:writing-style` in Claude Code when installed as a plugin, `writing-style` when copied in by hand, or `$writing-style` in Codex. Read its `conventional-commits` and `commits-and-prs` references. Before you judge size and readiness, load the engineering-standards skill the same way. If a skill will not load, say so and continue with the rules below.
+Before you write the title or the body, load the writing-style skill: `ae:writing-style` in Claude Code when installed as a plugin, `writing-style` when copied in by hand, or `$ae:writing-style` in Codex. Read its `conventional-commits` and `commits-and-prs` references. Before you judge size and readiness, load the engineering-standards skill the same way. If a skill will not load, say so and continue with the rules below.
 
 ## Hard rules
 
@@ -47,7 +47,7 @@ Run these steps only when the user asks to finish, land or merge a PR. The user 
    - Anything else: stop and ask where this PR must land.
 
    To bring a retargeted branch up to date, check it out, run `git fetch origin` and `git merge origin/<default>`. After a squash merge this can conflict, because the branch still holds the lower PR's commits. For each conflicted file, run `git diff --quiet <headRefOid of the merged row> origin/<default> -- <file>`. Exit 0 means the default branch holds nothing there beyond the lower PR: run `git checkout --ours <file>` and `git add <file>`. Exit 1 means other work changed the file: run `git merge --abort`, stop and report it. Then commit the merge and run `git push`, never with force.
-2. **Review.** Load the review skill (`ae:review` in Claude Code when installed as a plugin, `review` when copied in by hand, or `$review` in Codex) and review the PR as a self-review, with no posting. When the skill is not available, stop: a PR that no review covered is never merged.
+2. **Review.** Load the review skill (`ae:review` in Claude Code when installed as a plugin, `review` when copied in by hand, or `$ae:review` in Codex) and review the PR as a self-review, with no posting. When the skill is not available, stop: a PR that no review covered is never merged.
 3. **Fix.** Fix every finding that survived the review's sweep. Commit with the commit skill and push. A new commit means the review no longer covers the head, so read the new `headRefOid`, keep it, and review again. Stop after two fix rounds and report what is left.
 4. **Check the text.** The title and the body follow steps 4 to 6 above. Fix a miss with `gh pr edit`.
 5. **Mark ready.** Run `gh pr ready <n>` when the PR is a draft.

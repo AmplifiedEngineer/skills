@@ -31,7 +31,7 @@ Write for the person or skill that asked. Use [templates/context-brief.md](templ
 - Leave out any template section with nothing to report. Do not pad with background the requester already has.
 - When the plan or implement skill called you, also follow workflows/context-handover.md.
 
-Before you write prose a person will read (briefs, answers, update plans), load the writing-style skill: `ae:writing-style` in Claude Code when installed as a plugin, `writing-style` when copied in by hand, `$writing-style` in Codex.
+Before you write prose a person will read (briefs, answers, update plans), load the writing-style skill: `ae:writing-style` in Claude Code when installed as a plugin, `writing-style` when copied in by hand, `$ae:writing-style` in Codex.
 
 ## Workflows
 Pick the mode first. Read its guide in full before you gather anything, and follow its steps in order. A request to learn, survey or explain a whole repository is a repo survey. A question about how one part of the code works, or what uses it, is a code investigation.

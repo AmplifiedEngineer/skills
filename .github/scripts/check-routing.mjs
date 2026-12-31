@@ -39,12 +39,17 @@ function checkSize(file, text, limit) {
 
 function routes(file, text) {
   const targets = new Set();
-  for (const [, prefix, name] of text.matchAll(/`(ae:|\$)([a-z0-9-]+)`/g)) {
+  for (const [, prefix, name] of text.matchAll(/`(ae:|\$ae:|\$)([a-z0-9-]+)`/g)) {
+    if (prefix === "$") throw new Error(`${file} needs $ae:${name} for Codex`);
     if (prefix === "ae:" && agents.includes(name)) continue;
     if (!skills.has(name)) throw new Error(`${file} refers to unknown skill or agent ${name}`);
     targets.add(name);
   }
   return targets;
+}
+
+for (const file of ["README.md", ...globSync("plugins/ae/skills/*/README.md")]) {
+  routes(file, readFileSync(file, "utf8"));
 }
 
 for (const name of skills) {
@@ -59,7 +64,8 @@ for (const name of skills) {
   const metadata = `plugins/ae/skills/${name}/agents/openai.yaml`;
   if (existsSync(metadata)) {
     const prompt = readFileSync(metadata, "utf8");
-    for (const [, target] of prompt.matchAll(/\$([a-z0-9-]+)/g)) {
+    for (const [, prefix, target] of prompt.matchAll(/\$(ae:)?([a-z0-9-]+)/g)) {
+      if (!prefix) throw new Error(`${metadata} needs $ae:${target} for Codex`);
       if (!skills.has(target)) throw new Error(`${metadata} names unknown skill ${target}`);
     }
   }
@@ -90,7 +96,7 @@ for (const name of agents) {
   }
   if (targets.size && !tools.has("Skill")) throw new Error(`${file} needs Skill`);
   for (const target of targets) {
-    if (!body.includes("`ae:" + target + "`") || !body.includes("`$" + target + "`")) {
+    if (!body.includes("`ae:" + target + "`") || !body.includes("`$ae:" + target + "`")) {
       throw new Error(`${file} needs both host names for ${target}`);
     }
     if (["plan", "review", "implement", "delegation"].includes(target)) {

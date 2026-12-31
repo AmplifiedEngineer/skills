@@ -21,7 +21,7 @@ Do not overwrite unrelated user work or expand into speculative refactoring. Nev
 
 ## Delivery
 
-Deliver the plan as small pull requests, one per Segment, not as one large change. Load the commit and pr skills (`ae:commit` and `ae:pr` in Claude Code when installed as a plugin, `commit` and `pr` when copied in by hand, `$commit` and `$pr` in Codex) and the engineering-standards skill.
+Deliver the plan as small pull requests, one per Segment, not as one large change. Load the commit and pr skills (`ae:commit` and `ae:pr` in Claude Code when installed as a plugin, `commit` and `pr` when copied in by hand, `$ae:commit` and `$ae:pr` in Codex) and the engineering-standards skill.
 
 1. **Resolve the Segments.** Use the ledger's pull requests table, which comes from the plan's Segments table. When the plan has none, group the increments yourself: one concern per Segment, as small as possible, self-contained by area or feature, tests not counted. List the groups in the report as a gap filled. Check that no Segment depends on a later one, and reorder when one does.
 2. **Pick the topology.** Use the ledger's `Delivery` line when it has one. Otherwise do not ask: choose by this rule, write it in the ledger and report the choice.

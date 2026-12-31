@@ -19,7 +19,7 @@ When the skill you are running gives a more specific step, follow that step.
 
 ## Scope a distributed review
 
-Before drafting briefs about queue retries, durable events or remote effects, consult `ae:distributed-systems` in Claude Code or `$distributed-systems` in Codex, even for a proposed split. Identify the point where a remote effect may have succeeded without a local record. Give the reliability reviewer that failure sequence and the evidence to check. Keep unrelated access checks with the security reviewer. Reuse the guide if already loaded.
+Before drafting briefs about queue retries, durable events or remote effects, consult `ae:distributed-systems` in Claude Code or `$ae:distributed-systems` in Codex, even for a proposed split. Identify the point where a remote effect may have succeeded without a local record. Give the reliability reviewer that failure sequence and the evidence to check. Keep unrelated access checks with the security reviewer. Reuse the guide if already loaded.
 
 ## Pick the agent
 

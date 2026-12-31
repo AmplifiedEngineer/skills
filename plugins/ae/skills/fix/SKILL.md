@@ -21,12 +21,12 @@ Fix one small bug: a failing test, the smallest change that makes it pass, and a
 
 1. **State the bug.** Read the input. For an issue number, run `gh issue view <N> --json number,title,body,comments`. For text, treat it as the report. State the bug in one sentence: what happens, what should happen, and where. If the report is too vague for that, ask the user one question for the missing detail. With no input, ask for an issue number or a description.
 2. **Check the cause.** If you know the root cause, or it is clear after reading the code, go on. For unclear triggers, consult [root cause tracing](../debug/references/root-cause-tracing.md) when installed. If the cause is unknown, find the cause before you change code: read the code path and test one hypothesis at a time. Keep any temporary debug code or check out of the tree, and remove it before step 4. If two tested hypotheses do not explain the failure, stop under rule 1 of the stop rules.
-3. **Load the standards.** Load the engineering-standards skill: `ae:engineering-standards` in Claude Code when installed as a plugin, `engineering-standards` when copied in by hand, or `$engineering-standards` in Codex. Follow its test and code rules. If it is missing, say so and follow the conventions of the repo.
+3. **Load the standards.** Load the engineering-standards skill: `ae:engineering-standards` in Claude Code when installed as a plugin, `engineering-standards` when copied in by hand, or `$ae:engineering-standards` in Codex. Follow its test and code rules. If it is missing, say so and follow the conventions of the repo.
 4. **Reproduce with a failing test.** Read the repo guidance and the tests near the code. Write the test in the existing style, next to the tests for the same code. Run it and confirm it fails for the right reason. If no test can show this bug, use the fallback under stop rule 6.
 5. **Make the fix.** Change the least code that removes the cause. Check the size of the change as it grows against the stop rules.
 6. **Run the focused tests.** The new test must pass. The tests around it must stay green. Run the project checks that apply to the files you touched: the linter, the type check and the build, as the repo defines them. Fix failures that your change caused. Report failures that were there before.
 7. **Review the diff.** Run `git diff --stat` and read the diff. Confirm it holds only the test and the fix. Remove stray edits and debug output.
-8. **Report.** Use the format below. Commit only if the user asked, and use the commit skill: `ae:commit` in Claude Code when installed as a plugin, `commit` when copied in by hand, or `$commit` in Codex. If you are on the default branch, create `fix/<short-slug>` first. Offer the pr skill only when the user wants a pull request.
+8. **Report.** Use the format below. Commit only if the user asked, and use the commit skill: `ae:commit` in Claude Code when installed as a plugin, `commit` when copied in by hand, or `$ae:commit` in Codex. If you are on the default branch, create `fix/<short-slug>` first. Offer the pr skill only when the user wants a pull request.
 
 ## Stop rules
 
@@ -43,11 +43,11 @@ Fallback for rule 6: when no failing test can show the bug, but the change is sm
 
 Say which rule fired and give the evidence: the files, the line count or what the tests showed. Hand over the one-sentence bug, what you tested and what you learned. Leave the tree as it is, or revert your half-made fix if it would mislead the plan. Ask the user whether to start the plan skill now.
 
-Point to it like this: `ae:plan` in Claude Code when installed as a plugin, `plan` when copied in by hand, or `$plan` in Codex. If the plan skill is missing, say so and give the same handover in your reply.
+Point to it like this: `ae:plan` in Claude Code when installed as a plugin, `plan` when copied in by hand, or `$ae:plan` in Codex. If the plan skill is missing, say so and give the same handover in your reply.
 
 ## Writing
 
-Before you write prose a person will read (the report, a commit message, a PR text), load the writing-style skill: `ae:writing-style` in Claude Code when installed as a plugin, `writing-style` when copied in by hand, or `$writing-style` in Codex. If it will not load, say so and write short, plain sentences. Add no AI attribution to any commit or PR text.
+Before you write prose a person will read (the report, a commit message, a PR text), load the writing-style skill: `ae:writing-style` in Claude Code when installed as a plugin, `writing-style` when copied in by hand, or `$ae:writing-style` in Codex. If it will not load, say so and write short, plain sentences. Add no AI attribution to any commit or PR text.
 
 ## Report format
 

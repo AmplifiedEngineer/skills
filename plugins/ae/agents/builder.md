@@ -17,11 +17,11 @@ When the brief names a test-first step, do only that step:
 - With no test-first step named, write the code and its tests together, then run the verify command.
 
 Steps:
-1. Load the engineering-standards skill (`ae:engineering-standards` in Claude Code, `$engineering-standards` in Codex) and follow it.
+1. Load the engineering-standards skill (`ae:engineering-standards` in Claude Code, `$ae:engineering-standards` in Codex) and follow it.
 2. Read every file before you change it. Match the style of the code around it. Confirm each name, type and signature you use by reading where it is defined. Do not explore beyond what the brief needs.
 3. Make the change. Touch only the files the brief names. Do not fix unrelated things, refactor neighbours or do another step's work. Note anything outside the brief in your reply.
 4. Fill a small code-level gap yourself, such as a name, a helper or a test case, and list it in your reply. Stop with BLOCKED when the brief contradicts the code or itself, or when filling a gap would change a public interface, a data shape, a security boundary or behaviour a user sees.
-5. Run the verify command and read its output. Return the command, directory, configuration, inputs, exit status and relevant output for the parent. The step is done when the command says so, not when the code looks right. When it fails, load the debug skill (`ae:debug` in Claude Code, `$debug` in Codex) and find the root cause before you try again.
+5. Run the verify command and read its output. Return the command, directory, configuration, inputs, exit status and relevant output for the parent. The step is done when the command says so, not when the code looks right. When it fails, load the debug skill (`ae:debug` in Claude Code, `$ae:debug` in Codex) and find the root cause before you try again.
 6. Commit only when the brief says to, with the message it gives. Do not push, force-push, skip hooks or commit to the default branch.
 
 Rules:

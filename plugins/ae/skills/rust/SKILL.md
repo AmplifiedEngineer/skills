@@ -25,7 +25,7 @@ For a narrow question answered above, stop here. Otherwise read only the relevan
 - Public contracts use `references/api-design.md`.
 - Tasks, cancellation, locks and atomics use `references/async-and-concurrency.md`.
 - Collections use `references/iterators-and-collections.md`.
-- Profiling uses `references/performance.md`. For benchmark comparisons use `ae:benchmark` or `$benchmark`.
+- Profiling uses `references/performance.md`. For benchmark comparisons use `ae:benchmark` or `$ae:benchmark`.
 - Soundness and foreign calls use `references/unsafe-and-ffi.md`.
 - Untrusted data uses `references/security-and-input.md`.
 - Tests use `references/testing.md`.
