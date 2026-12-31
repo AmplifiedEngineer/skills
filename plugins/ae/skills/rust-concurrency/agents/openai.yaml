@@ -1,7 +1,0 @@
-interface:
-  display_name: "Rust Concurrency"
-  short_description: "Rust task lifecycle and synchronization review"
-  default_prompt: "Use $rust-concurrency to check ownership, cancellation, backpressure and interleavings in this Rust concurrency change."
-
-policy:
-  allow_implicit_invocation: true

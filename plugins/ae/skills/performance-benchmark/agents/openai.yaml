@@ -1,7 +1,0 @@
-interface:
-  display_name: "Performance Benchmark"
-  short_description: "Reproducible performance measurements"
-  default_prompt: "Use $performance-benchmark to define a representative workload, run a fair comparison and report uncertainty."
-
-policy:
-  allow_implicit_invocation: true

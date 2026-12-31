@@ -10,11 +10,14 @@ Team engineering standards for code design, commits, pull requests, testing, and
 
 ## Language rules
 
-When the code or diff touches a file of one of these kinds, load the matching index reference, then only the topic files the change needs. The Python and Rust indexes list their topic files and say when to load each one. The JavaScript reference is a single file, so load it whole.
+Load each matching skill once per task. Read only references relevant to your role. If a skill was copied alone and a companion is absent, follow the project guidance and state any gap that affects the result.
 
-- `.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs`: [references/javascript.md](references/javascript.md)
-- `.py`, `.pyi`: [references/python.md](references/python.md)
-- `.rs`: [references/rust.md](references/rust.md)
+- Rust and Cargo use `ae:rust` in Claude Code or `$rust` in Codex.
+- TypeScript including TSX, MTS and CTS uses `ae:typescript` or `$typescript`.
+- JavaScript uses [references/javascript.md](references/javascript.md).
+- Python uses [references/python.md](references/python.md).
+- For durable events, retries across services or consistency use `ae:distributed-systems` or `$distributed-systems`.
+- For quantitative comparisons use `ae:benchmark` or `$benchmark`.
 
 The project's own conventions, config and linters win where they disagree with these references. Check `pyproject.toml`, `ruff.toml`, `Cargo.toml`, `clippy.toml`, the ESLint or Biome config, CI and the contributing guide first. When you review a diff, cite the rule and the lint or command that checks it.
 

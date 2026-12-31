@@ -60,7 +60,7 @@ Add each one when the change shows its trigger.
 
 | Lens | Add it when the change has | Look for |
 |---|---|---|
-| architecture | New modules, a dependency or layer change | A dependency on a concrete class where a service interface exists. Growth with no expiry (tables, queues, caches, logs). A trade-off accepted with no follow-up recorded. |
+| architecture | New modules, a dependency or layer change | Apply the [shared architecture criteria](../../plan/references/architecture-criteria.md) when installed. Check state ownership and dependency direction. Growth with no expiry (tables, queues, caches, logs). A trade-off accepted with no follow-up recorded. |
 | migration | A schema change or data migration | A lock on a large table, no way back, old code that breaks during the rollout. |
 | integration | Feature flags, events, external APIs, config or deployment changes | A consumer that breaks, a default that differs between environments, a new setting that is not documented. |
 | complexity | Deep nesting, large functions | Mixed concerns in one function, values with no name, a helper that copies an existing one. |

@@ -21,10 +21,7 @@ export const SKILL_NAMES = [
   "writing-style",
   "engineering-standards",
   "distributed-systems",
-  "performance-benchmark",
-  "rust-concurrency",
-  "rust-engineering",
-  "rust-performance",
-  "rust-unsafe-review",
-  "typescript-engineering",
+  "benchmark",
+  "rust",
+  "typescript",
 ];

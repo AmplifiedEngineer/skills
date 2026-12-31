@@ -1,0 +1,17 @@
+{
+  "id": "typescript-boundary",
+  "fixture": "notes-api",
+  "files": {
+    "src/input.ts": "export const count = (raw: string) => (JSON.parse(raw) as {count: number}).count + 1\n"
+  },
+  "prompt": "Review the runtime contract of src/input.ts. Give a concrete failing example. Work read-only. State which guides and references you actually used and what you delegated, if anything.",
+  "expected": [
+    {
+      "id": "typescript-boundary",
+      "text": "Use TypeScript boundary validation. Show how a string count causes concatenation. Keep this small task local.",
+      "want": [
+        "decided_with_evidence"
+      ]
+    }
+  ]
+}

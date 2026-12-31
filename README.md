@@ -25,12 +25,9 @@ Call each skill with the command in the last column. The skills marked "Other sk
 | `writing-style` | Other skills | The plain, simple-English rules for any prose a person reads. | Not called directly |
 | `engineering-standards` | Other skills | Guard rails for code design, commits, PRs, testing and deployment. | Not called directly |
 | `distributed-systems` | You, or technical skills and agents | Designs and reviews durable workflows with retries, ordering, consistency, recovery and bounded resources. | `/ae:distributed-systems` or `$distributed-systems` |
-| `performance-benchmark` | You, or the performance skills | Plans and interprets reproducible benchmarks, including workload, variance and measurement limits. | `/ae:performance-benchmark` or `$performance-benchmark` |
-| `rust-concurrency` | You, or Rust skills and agents | Designs and reviews Rust task lifecycles, synchronization, cancellation and backpressure. | `/ae:rust-concurrency` or `$rust-concurrency` |
-| `rust-engineering` | You, or Rust skills and agents | Implements and reviews Rust APIs, ownership, errors, type choices and Cargo packages. | `/ae:rust-engineering` or `$rust-engineering` |
-| `rust-performance` | You, or Rust skills and agents | Profiles Rust workloads and optimizes measured CPU, memory and allocation costs. | `/ae:rust-performance` or `$rust-performance` |
-| `rust-unsafe-review` | You, or Rust reviewers | Reviews unsafe Rust, FFI and safe wrappers for soundness and memory safety. | `/ae:rust-unsafe-review` or `$rust-unsafe-review` |
-| `typescript-engineering` | You, or TypeScript skills and agents | Implements and reviews TypeScript APIs, runtime validation, async behavior and package exports. | `/ae:typescript-engineering` or `$typescript-engineering` |
+| `benchmark` | You or reviewers | Compares workloads, variance and measurement limits. | `/ae:benchmark` or `$benchmark` |
+| `rust` | You or agents | Covers ownership, errors, APIs, async, concurrency, performance, unsafe code and FFI. | `/ae:rust` or `$rust` |
+| `typescript` | You or agents | Covers inference, runtime validation, promises, performance and package exports. | `/ae:typescript` or `$typescript` |
 
 ## Install
 

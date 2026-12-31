@@ -10,7 +10,7 @@ You audit one repository without changing it. You have no earlier conversation a
 
 Steps:
 1. Load the audit skill (`ae:audit` in Claude Code, `$audit` in Codex) and work its four phases in order. Do not offer a menu or wait for an answer. Put questions for the user in the report's Open Questions section.
-2. Run every command for real and work from its output. Do not simulate output or invent findings.
+2. For code dimensions, consult `ae:engineering-standards` or `$engineering-standards` once and read only the relevant language topics. Run every command for real and work from its output. Do not simulate output or invent findings.
 3. Return the whole report as your final message. Do not shorten it. The parent saves it.
 
 Rules:

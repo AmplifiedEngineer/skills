@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
+import { SKILL_NAMES } from "../scripts/skills.mjs";
 import { createCopy, runCheck } from "./helpers.mjs";
 
 const ROOT_PLUGIN = "plugins/ae/plugin.json";
@@ -15,36 +16,16 @@ const CLAUDE_MARKET = ".claude-plugin/marketplace.json";
 const CODEX_MARKET = ".agents/plugins/marketplace.json";
 const SKILLS_DIR = "plugins/ae/skills";
 const SKILLS_GLOB = "plugins/ae/skills/**/*.md";
-const PLAN_DIR = "plugins/ae/skills/plan";
-const IMPLEMENT_DIR = "plugins/ae/skills/implement";
 const RESEARCH_DIR = "plugins/ae/skills/research";
 const REVIEW_DIR = "plugins/ae/skills/review";
-const COMMIT_DIR = "plugins/ae/skills/commit";
-const PR_DIR = "plugins/ae/skills/pr";
-const ATLASSIAN_DIR = "plugins/ae/skills/atlassian";
-const AUDIT_DIR = "plugins/ae/skills/audit";
-const PR_COMMENTS_DIR = "plugins/ae/skills/pr-comments";
-const DEBUG_DIR = "plugins/ae/skills/debug";
-const FIX_DIR = "plugins/ae/skills/fix";
-const HANDOFF_DIR = "plugins/ae/skills/handoff";
 const DELEGATION_DIR = "plugins/ae/skills/delegation";
 const STYLE_DIR = "plugins/ae/skills/writing-style";
 const STANDARDS_DIR = "plugins/ae/skills/engineering-standards";
 const SCRATCH_DIR = "plugins/ae/skills/scratch";
 const PLAN_SKILL = "plugins/ae/skills/plan/SKILL.md";
-const IMPLEMENT_SKILL = "plugins/ae/skills/implement/SKILL.md";
 const RESEARCH_SKILL = "plugins/ae/skills/research/SKILL.md";
 const REVIEW_SKILL = "plugins/ae/skills/review/SKILL.md";
-const COMMIT_SKILL = "plugins/ae/skills/commit/SKILL.md";
-const PR_SKILL = "plugins/ae/skills/pr/SKILL.md";
-const ATLASSIAN_SKILL = "plugins/ae/skills/atlassian/SKILL.md";
-const AUDIT_SKILL = "plugins/ae/skills/audit/SKILL.md";
-const PR_COMMENTS_SKILL = "plugins/ae/skills/pr-comments/SKILL.md";
-const DEBUG_SKILL = "plugins/ae/skills/debug/SKILL.md";
 const FIX_SKILL = "plugins/ae/skills/fix/SKILL.md";
-const HANDOFF_SKILL = "plugins/ae/skills/handoff/SKILL.md";
-const INSTALL_DIR = "plugins/ae/skills/install-agents";
-const INSTALL_SKILL = "plugins/ae/skills/install-agents/SKILL.md";
 const INSTALL_SH = "plugins/ae/skills/install-agents/scripts/install.sh";
 const INSTALL_PS1 = "plugins/ae/skills/install-agents/scripts/install.ps1";
 const DELEGATION_SKILL = "plugins/ae/skills/delegation/SKILL.md";
@@ -699,7 +680,7 @@ defineCase({
   apply: (copy) => copy.remove(SKILLS_DIR),
   lines: [
     fail(3, SKILLS_GLOB, NO_FILES),
-    ...missing(5, [PLAN_DIR, IMPLEMENT_DIR, RESEARCH_DIR, REVIEW_DIR, COMMIT_DIR, PR_DIR, ATLASSIAN_DIR, AUDIT_DIR, PR_COMMENTS_DIR, DEBUG_DIR, FIX_DIR, HANDOFF_DIR, INSTALL_DIR, DELEGATION_DIR, STYLE_DIR, STANDARDS_DIR, `${SKILLS_DIR}/distributed-systems`, `${SKILLS_DIR}/performance-benchmark`, `${SKILLS_DIR}/rust-concurrency`, `${SKILLS_DIR}/rust-engineering`, `${SKILLS_DIR}/rust-performance`, `${SKILLS_DIR}/rust-unsafe-review`, `${SKILLS_DIR}/typescript-engineering`]),
+    ...missing(5, SKILL_NAMES.map((name) => `${SKILLS_DIR}/${name}`)),
     ...missing(6, [RESEARCH_BRIEF]),
     ...missing(8, [STORAGE_PLAN, STORAGE_IMPLEMENT, LEDGER_PLAN, LEDGER_IMPLEMENT]),
     ...missing(9, TEMPLATE_FILES),
@@ -731,7 +712,7 @@ defineCase({
   apply: (copy) => copy.removeMarkdownUnder(SKILLS_DIR),
   lines: [
     fail(3, SKILLS_GLOB, NO_FILES),
-    ...missing(5, [PLAN_SKILL, IMPLEMENT_SKILL, RESEARCH_SKILL, REVIEW_SKILL, COMMIT_SKILL, PR_SKILL, ATLASSIAN_SKILL, AUDIT_SKILL, PR_COMMENTS_SKILL, DEBUG_SKILL, FIX_SKILL, HANDOFF_SKILL, INSTALL_SKILL, DELEGATION_SKILL, STYLE_SKILL, STANDARDS_SKILL, `${SKILLS_DIR}/distributed-systems/SKILL.md`, `${SKILLS_DIR}/performance-benchmark/SKILL.md`, `${SKILLS_DIR}/rust-concurrency/SKILL.md`, `${SKILLS_DIR}/rust-engineering/SKILL.md`, `${SKILLS_DIR}/rust-performance/SKILL.md`, `${SKILLS_DIR}/rust-unsafe-review/SKILL.md`, `${SKILLS_DIR}/typescript-engineering/SKILL.md`]),
+    ...missing(5, SKILL_NAMES.map((name) => `${SKILLS_DIR}/${name}/SKILL.md`)),
     ...missing(6, [RESEARCH_BRIEF]),
     ...missing(8, [STORAGE_PLAN, STORAGE_IMPLEMENT, LEDGER_PLAN, LEDGER_IMPLEMENT]),
     ...missing(9, TEMPLATE_FILES),

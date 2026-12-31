@@ -35,7 +35,9 @@ jobs:
           node-version: 26
 
       - name: Repo self-check
-        run: node .github/scripts/check.mjs
+        run: |
+          node .github/scripts/check.mjs
+          node .github/scripts/check-routing.mjs
 
       - name: Tests
         run: node --test ".github/tests/**/*.test.mjs"
@@ -74,7 +76,9 @@ jobs:
           node-version: 24
 
       - name: Repo self-check
-        run: node .github/scripts/check.mjs
+        run: |
+          node .github/scripts/check.mjs
+          node .github/scripts/check-routing.mjs
 
       - name: Tests
         run: node --test ".github/tests/**/*.test.mjs"

@@ -23,6 +23,8 @@ Do not put development files inside `plugins/ae/`. The smoke test fails if an in
 
 ## Skills
 
+The technical skills `rust`, `typescript`, `distributed-systems` and `benchmark` work directly and through engineering-standards. They inherit the caller's model and effort. Keep detailed language rules in the matching topic reference.
+
 - `plugins/ae/skills/plan`: user-facing. Discovery, design, reviews and handover. A handover plan groups its increments into Segments (one pull request each) and passes a three-phase quality gate before approval. On approval the skill creates the implementation ledger in `.ae/ledger/`.
 - `plugins/ae/skills/implement`: user-facing. Scoped code changes and verification. It works through the ledger one item at a time, marks each when done, and delivers each Segment as its own branch and draft pull request.
 - `plugins/ae/skills/research`: user-facing. Finds project information and answers with sources. Its repo survey mode returns cited facts about a repository. Its code investigation mode answers how code works, with `file:line` evidence. Both save a note to `.ae/research/`, and `scripts/check-citations.mjs` checks its citations. The plan, implement, review and audit skills also call it.
@@ -51,6 +53,8 @@ Never use em dashes or en dashes in any text. Use commas, colons or parentheses.
 Run these from the repository root. Node 26 is the main target and Node 24 (the current LTS) is also supported; the tests also need `git`, and the smoke script needs the `claude` and `codex` CLIs. CI pins both CLIs in `ci-tools/package.json`, and also runs the PowerShell installer tests on Windows PowerShell 5.1 and PowerShell 7.
 
 - `node .github/scripts/check.mjs [repo-root]`: static checks on manifests, marketplace sources, the plugin licence copy, links in the skills, README, AGENTS.md and agent files, old names, skills, the research brief, README, the shared storage and ledger contracts, template Status lines, the implement stop rules, the review stack rules, the Codex and Claude Code agent files, the delegation roster, the plugin descriptions and the ban on em dashes, en dashes and curly quotes in text files. The list of shipped skills is in `.github/scripts/skills.mjs`. Silent and exit 0 when clean, otherwise one `FAIL` line per problem and exit 1.
+- Run `node .github/scripts/check-routing.mjs` to check inline skill calls, cycles, host names, agent tools and instruction size. Budgets apply to entry files in UTF-8 bytes. Move details into relevant references before increasing a budget.
+- Run `node .github/evals/run.mjs routing --provider claude --configs with_skill --runs 1 --parallel 1` or use `--provider codex` for unprompted skill selection. Inspect the reports, provider usage and delegation in each result. The grader judges the written answer. It cannot prove that a reference was opened.
 - `node --test ".github/tests/**/*.test.mjs"`: plants one fault at a time in a copy of the working tree and checks that the scripts report it.
 - `shellcheck .github/scripts/*.sh plugins/ae/skills/install-agents/scripts/install.sh`: lints the shell scripts.
 - `node .github/scripts/smoke-install.mjs [claude] [codex] [--keep]`: installs the plugin from this repository into a throwaway config folder per host, checks every skill arrived and checks no `.github` or `evals` folder came with them. `--keep` leaves the folders and prints their paths.

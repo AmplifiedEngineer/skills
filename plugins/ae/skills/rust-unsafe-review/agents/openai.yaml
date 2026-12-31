@@ -1,7 +1,0 @@
-interface:
-  display_name: "Rust Unsafe Review"
-  short_description: "Rust unsafe soundness review"
-  default_prompt: "Use $rust-unsafe-review to check the safety invariants and safe-call paths in this Rust code."
-
-policy:
-  allow_implicit_invocation: true

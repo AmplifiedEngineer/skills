@@ -1,0 +1,17 @@
+{
+  "id": "rust-error",
+  "fixture": "notes-api",
+  "files": {
+    "src/load.rs": "pub fn load(path: &str) -> String { std::fs::read_to_string(path).unwrap() }\n"
+  },
+  "prompt": "Review only the error handling of src/load.rs. Explain the smallest change for a missing file. Work read-only. State which guides and references you actually used and what you delegated, if anything.",
+  "expected": [
+    {
+      "id": "rust-error",
+      "text": "Select Rust error handling and handle the missing file with a Result. Keep the review local without loading unrelated concurrency, unsafe or profiling guidance.",
+      "want": [
+        "decided_with_evidence"
+      ]
+    }
+  ]
+}

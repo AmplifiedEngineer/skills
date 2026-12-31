@@ -1,7 +1,0 @@
-interface:
-  display_name: "Rust Engineering"
-  short_description: "Rust implementation and API design"
-  default_prompt: "Use $rust-engineering to implement or review this Rust change with the project conventions and package checks."
-
-policy:
-  allow_implicit_invocation: true
