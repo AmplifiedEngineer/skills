@@ -31,19 +31,23 @@ With the plugin installed, use `/ae:plan` in Claude Code or `$ae:plan` in Codex.
 
 ## Install
 
-The AE plugin includes operational skills and technical skills for Rust, TypeScript and distributed systems.
+Install AE from the [Amplified Engineer marketplace](https://github.com/amplifiedengineer/marketplace).
 
-Claude Code:
+### Claude Code
+
+If you already added the marketplace for `playbook`, run only the install command.
 
 ```sh
-claude plugin marketplace add amplifiedengineer/skills
+claude plugin marketplace add amplifiedengineer/marketplace
 claude plugin install ae@amplifiedengineer
 ```
 
-Codex:
+### Codex
+
+If you previously added `amplifiedengineer/skills` as a marketplace, run `codex plugin marketplace remove amplifiedengineer` first. Both sources use the same marketplace name.
 
 ```sh
-codex plugin marketplace add amplifiedengineer/skills
+codex plugin marketplace add amplifiedengineer/marketplace
 codex plugin add ae@amplifiedengineer
 ```
 
