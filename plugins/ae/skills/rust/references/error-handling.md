@@ -95,7 +95,7 @@ How to return and wrap errors, and when a panic is the right call. A lint marked
 15. **`Option` for normal absence, `Result` when the caller needs the reason.** Convert with `ok_or_else` when building the error costs something.
     Check: `clippy::manual_ok_or`, and `clippy::or_fun_call` (nursery).
 
-16. **Do not drop an error in silence.** `let _ = ...`, `.ok()` or `.unwrap_or_default()` on a `Result` needs a comment that says why the error does not matter.
+16. **Never drop an error in silence.** Handle it, log it with context, or return it. `let _ = ...`, `.ok()` and `.unwrap_or_default()` on a `Result` count as silent drops unless the error is logged first.
     Check: `clippy::let_underscore_must_use` (restriction) for `let _ =`, `clippy::unused_result_ok` (restriction) for `.ok()`, and review for `.unwrap_or_default()`. rustc `unused_must_use` catches only a bare call whose result is ignored.
 
 17. **`main` returns `Result`.** Let `?` reach `main`, or map the error to an `ExitCode`, and the user sees the message and its causes. A network service sends the client a short message instead (security-and-input, rule 8).
