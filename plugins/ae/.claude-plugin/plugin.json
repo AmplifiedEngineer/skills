@@ -1,6 +1,6 @@
 {
   "name": "ae",
-  "version": "0.25.0",
+  "version": "0.25.1",
   "description": "Operational and technical engineering skills, plus ten subagents, for Rust, TypeScript, distributed systems, and software delivery across Codex and Claude Code.",
   "author": {
     "name": "Igor Santos"
