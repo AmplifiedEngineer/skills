@@ -68,7 +68,7 @@ A short form of the Rust API Guidelines checklist for public items, with the gui
 
 ## Documentation
 
-17. **Every public item has a doc comment, and the crate root has an overview with an example [C-CRATE-DOC].** The first line is a short summary in the third person: "Returns the user's id".
+17. **A public item in a library has a doc comment that adds what its name does not say, and the crate root has an overview with an example [C-CRATE-DOC].** The first line is a short summary in the third person: "Returns the user's id".
     Sources differ here. Canonical's guide shows a summary that starts with "This function". The rustdoc convention (RFC 1574) and the standard library use a third-person verb. This guide follows RFC 1574.
     Check: rustc `missing_docs` (allow by default, turn it on for libraries).
 

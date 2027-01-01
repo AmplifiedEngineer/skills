@@ -8,13 +8,7 @@ The general rules (PR readiness, size, test types, the mocking philosophy, deplo
 
 **Prefer a schema validator (Zod, Valibot, or whatever the project already uses) for validation and parsing** over hand-written type guards, manual `if` checks, or casting with `as`. A schema is one source of truth: it validates at runtime and gives you the static type (Zod's `z.infer`, Valibot's `v.InferOutput`), so the shape and the check can't drift.
 
-**Validate at the boundaries of the application.** Parse untrusted or untyped data the moment it enters the app, then work with typed values inside. Boundaries include:
-
-- HTTP request bodies, query params, route params, and headers.
-- Environment variables and config files.
-- Responses from external APIs and third-party services.
-- Message-queue and event payloads.
-- Anything typed `any` or `unknown`: `JSON.parse` output, untyped DB rows, files read off disk.
+**Validate at the boundaries the main skill lists.** Parse untrusted or untyped data the moment it enters the app, then work with typed values inside. `JSON.parse` output counts as untyped.
 
 In an HTTP handler, use `schema.safeParse(input)` and return a 400 on failure. `schema.parse(input)` throws, and Express turns an uncaught throw into a 500, which tells the client the server broke. Use `schema.parse(input)` where a throw is the right outcome, such as a config load that should stop the process at startup. Never cast across a boundary (`input as User`): `as` is a compile-time assertion with no runtime check, so malformed data flows straight in.
 
@@ -28,4 +22,4 @@ Check: `@typescript-eslint/no-floating-promises` flags a promise that is not awa
 
 ## Tests
 
-For Jest or Vitest mocks, see [the shared guide](../../typescript/references/testing.md) when installed. Otherwise follow the project test conventions.
+Mock an object or a service with `mockDeep<T>()` from `jest-mock-extended` or `vitest-mock-extended`, and inject it rather than calling `jest.mock()` on the module. The mocking rules in the main skill apply. Follow the project test conventions for anything else.

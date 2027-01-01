@@ -1,6 +1,6 @@
 # Runtime boundaries
 
-Parse unknown inputs once at the boundary using the existing schema library where available. Derive types from the schema. Test malformed input, absent fields and explicit null separately. Check precision loss, time zones and serialisation round trips. Preserve error causes without leaking input data.
+Derive types from the schema instead of writing them twice. Test malformed input, absent fields and explicit null separately. Check precision loss, time zones and serialisation round trips. Preserve error causes without leaking input data.
 
 ### Pattern
 
