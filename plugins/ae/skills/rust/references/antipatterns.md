@@ -16,7 +16,7 @@ A review checklist. Each entry names the smell and the fix, and the check where 
 5. **Panics in a library on caller input.** `unwrap`, `expect`, `panic!` or slice indexing on data the caller controls. Fix: return a `Result` and document the error. [error-handling]
    Check: `clippy::unwrap_used` (restriction), `clippy::expect_used` (restriction), `clippy::indexing_slicing` (restriction).
 
-6. **Errors dropped in silence.** `let _ = save();` or `.ok()` with no comment. Fix: handle it, log it with context, or return it. [error-handling]
+6. **Errors dropped in silence.** `let _ = save();` or `.ok()` that discards the error. Fix: handle it, log it with context, or return it. [error-handling]
    Check: `clippy::let_underscore_must_use` (restriction), `clippy::unused_result_ok` (restriction).
 
 7. **Over-generic code.** Traits and type parameters for an implementation that does not exist yet. Fix: write the concrete type, and make it generic when a second type arrives. [types-and-traits]
